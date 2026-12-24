@@ -1,0 +1,38 @@
+<!-- TurboDrive Christmas: gentle snow + greeting ribbon. Shows only 20 Dec to 2 Jan, then switches itself off. -->
+<style>
+#td-snow{position:fixed;inset:0;pointer-events:none;z-index:9998}
+#td-xmas{display:none;background:linear-gradient(90deg,#8b0d12,#d7141a,#8b0d12);color:#fff;text-align:center;font:600 13px/1.2 Inter,system-ui,sans-serif;padding:7px 36px;position:relative;letter-spacing:.2px}
+#td-xmas b{color:#ffd76a}
+#td-xmas button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:16px;cursor:pointer;padding:4px 8px}
+@media (prefers-reduced-motion:reduce){#td-snow{display:none}}
+</style>
+<script>//<![CDATA[
+(function(){
+  var d=new Date(),m=d.getMonth(),day=d.getDate();
+  if(!((m===11&&day>=20)||(m===0&&day<=2)))return;
+  var ml=(document.documentElement.lang||'').indexOf('ml')===0;
+  /* greeting ribbon at the very top (can be closed) */
+  try{if(!sessionStorage.getItem('tdXmasOff')){
+    var r=document.createElement('div');r.id='td-xmas';r.className='notranslate';
+    r.innerHTML=(ml?'🎄 TurboDrive India-യുടെ എല്ലാ വായനക്കാർക്കും <b>ക്രിസ്മസ്, പുതുവത്സര</b> ആശംസകൾ ✨':'🎄 <b>Merry Christmas &amp; Happy New Year</b> from TurboDrive India ✨')+'<button aria-label="Close">×</button>';
+    r.style.display='block';document.body.insertBefore(r,document.body.firstChild);
+    r.querySelector('button').onclick=function(){r.remove();try{sessionStorage.setItem('tdXmasOff','1')}catch(e){}};
+  }}catch(e){}
+  /* gentle snowfall: light, slow, pauses when the tab is hidden */
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var c=document.createElement('canvas');c.id='td-snow';c.setAttribute('aria-hidden','true');document.body.appendChild(c);
+  var x=c.getContext('2d'),W,H,F=[],N=window.innerWidth<700?35:70;
+  function size(){W=c.width=innerWidth;H=c.height=innerHeight}size();addEventListener('resize',size);
+  for(var i=0;i<N;i++)F.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.4,s:.3+Math.random()*.8,w:Math.random()*6.28});
+  var last=0;
+  function tick(t){
+    if(t-last>33){last=t;x.clearRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.85)';x.beginPath();
+      for(var i=0;i<F.length;i++){var f=F[i];f.y+=f.s;f.w+=.01;f.x+=Math.sin(f.w)*.35;
+        if(f.y>H+5){f.y=-5;f.x=Math.random()*W}x.moveTo(f.x,f.y);x.arc(f.x,f.y,f.r,0,6.28)}
+      x.fill()}
+    if(!document.hidden)requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)requestAnimationFrame(tick)});
+  requestAnimationFrame(tick);
+})();
+//]]></script>
