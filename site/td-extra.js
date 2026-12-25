@@ -47,6 +47,27 @@
     });
   }catch(e){}})();
 
+
+  /* ===== Follow pop-up: hide options that are not connected yet, add working ones ===== */
+  (function(){try{
+    var FOLLOW_IT_FORM='';   // paste the follow.it form action link here once the follow.it account exists
+    var d=document.getElementById('follow-dlg');if(!d)return;
+    var en=/^en\./.test(location.hostname);
+    if(!FOLLOW_IT_FORM){
+      var f=d.querySelector('#follow-form');if(f)f.style.display='none';
+      [].forEach.call(d.querySelectorAll('.follow-note,.follow-done,.follow-opt[data-link=push]'),function(e){e.style.display='none';});
+    }else{var f2=d.querySelector('#follow-form');if(f2)f2.action=FOLLOW_IT_FORM;}
+    var list=d.querySelector('.follow-list');
+    if(list&&!d.querySelector('[data-link=instagram]')){
+      var a=document.createElement('a');a.className='follow-opt';a.setAttribute('data-link','instagram');
+      a.href='https://www.instagram.com/turbodrive.in/';a.target='_blank';a.rel='noopener';
+      a.innerHTML='<span class="ic" style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></span><span><b>Instagram @turbodrive.in</b><small>'+(en?'Reels, launches and drive videos':'റീൽസ്, ലോഞ്ചുകൾ, ഡ്രൈവ് വീഡിയോകൾ')+'</small></span>';
+      list.insertBefore(a,list.querySelector('.follow-opt'));
+    }
+    var bar=document.querySelector('#follow-bar .msg small');
+    if(bar&&!FOLLOW_IT_FORM)bar.textContent=en?'Follow TurboDrive on Instagram':'Instagram-ൽ TurboDrive ഫോളോ ചെയ്യൂ';
+  }catch(e){}})();
+
   /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 1 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */
   var FW_START=Date.parse('2026-12-31T20:00:00+05:30'), FW_END=Date.parse('2027-01-01T23:59:59+05:30');
   var now=Date.now(), test=/fw-test/.test(location.hash);
