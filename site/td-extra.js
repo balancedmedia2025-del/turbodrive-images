@@ -56,6 +56,7 @@
     if(!FOLLOW_IT_FORM){
       var f=d.querySelector('#follow-form');if(f)f.style.display='none';
       [].forEach.call(d.querySelectorAll('.follow-note,.follow-done,.follow-opt[data-link=push]'),function(e){e.style.display='none';});
+      var sub=d.querySelector('.dlg-head p');if(sub)sub.textContent=en?'Follow us for the latest car and bike news':'പുതിയ കാർ, ബൈക്ക് വാർത്തകൾക്ക് ഞങ്ങളെ ഫോളോ ചെയ്യൂ';
     }else{var f2=d.querySelector('#follow-form');if(f2)f2.action=FOLLOW_IT_FORM;}
     var list=d.querySelector('.follow-list');
     if(list&&!d.querySelector('[data-link=instagram]')){
