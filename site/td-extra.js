@@ -5,6 +5,46 @@
   try{var im=document.querySelector('#hero-slider img, .post-body img');if(im){im.loading='eager';im.setAttribute('fetchpriority','high');}}catch(e){}
   try{var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||''))){var s=document.getElementById('td-snow');if(s)s.style.display='none';}}catch(e){}
 
+
+  /* ===== "Also read" box in the middle of every story (both sites) ===== */
+  (function(){try{
+    if(!/turbodriveindia\.com$/.test(location.hostname))return;
+    var body=document.querySelector('.post-body');if(!body||document.getElementById('td-also'))return;
+    var ps=[].slice.call(body.children).filter(function(e){return e.tagName==='P'&&e.textContent.trim().length>60;});
+    if(ps.length<4)return;
+    var en=/^en\./.test(location.hostname);
+    var rel=document.querySelector('section.related');var label=rel&&rel.getAttribute('data-label');
+    var here=location.pathname;
+    var css=document.createElement('style');
+    css.textContent='#td-also{margin:26px 0;padding:14px 16px;border:1px solid rgba(200,16,46,.45);border-left:4px solid #c8102e;border-radius:12px;background:rgba(200,16,46,.06)}'+
+      '#td-also .t{font:700 13px/1.2 Poppins,Arial,sans-serif;letter-spacing:1.5px;color:#e0304a;margin:0 0 10px;text-transform:uppercase}'+
+      '#td-also a{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);min-height:44px}'+
+      '#td-also a:first-of-type{border-top:0}#td-also img{width:96px;height:58px;object-fit:cover;border-radius:8px;flex:none;background:#222}'+
+      '#td-also span{font-size:16px;line-height:1.45;font-weight:600}#td-also a:hover span{color:#e0304a}'+
+      '@media (max-width:600px){#td-also img{width:84px;height:52px}#td-also span{font-size:15px}}';
+    document.head.appendChild(css);
+    function get(u){return fetch(u).then(function(r){return r.json();}).then(function(j){return (j.feed&&j.feed.entry)||[];}).catch(function(){return [];});}
+    var base='/feeds/posts/summary';
+    Promise.all([label?get(base+'/-/'+encodeURIComponent(label)+'?alt=json&max-results=10'):Promise.resolve([]),get(base+'?alt=json&max-results=12')]).then(function(r){
+      var seen={},out=[];
+      r[0].concat(r[1]).forEach(function(e){
+        var l=(e.link||[]).filter(function(x){return x.rel==='alternate';})[0];if(!l)return;
+        var path=l.href.replace(/^https?:\/\/[^\/]+/,'').split('?')[0];
+        if(path===here||seen[path])return;seen[path]=1;
+        var th=e.media$thumbnail&&e.media$thumbnail.url;if(th)th=th.replace(/\/s72(-c)?\//,'/w240-h144-c/').replace(/=s72(-c)?$/,'=w240-h144-c');
+        out.push({h:path,t:(e.title&&e.title.$t)||'',i:th});
+      });
+      out=out.slice(0,3);if(!out.length)return;
+      var box=document.createElement('aside');box.id='td-also';box.setAttribute('aria-label',en?'Also read':'ഇതും വായിക്കൂ');
+      var html='<p class="t">'+(en?'Also read':'ഇതും വായിക്കൂ')+'</p>';
+      out.forEach(function(o){var d=document.createElement('div');d.textContent=o.t;
+        html+='<a href="'+o.h+'">'+(o.i?'<img loading="lazy" alt="" onerror="this.remove()" src="'+o.i+'"/>':'')+'<span>'+d.innerHTML+'</span></a>';});
+      box.innerHTML=html;
+      var at=ps[Math.max(2,Math.floor(ps.length*0.45))]||ps[2];
+      at.parentNode.insertBefore(box,at.nextSibling);
+    });
+  }catch(e){}})();
+
   /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 1 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */
   var FW_START=Date.parse('2026-12-31T20:00:00+05:30'), FW_END=Date.parse('2027-01-01T23:59:59+05:30');
   var now=Date.now(), test=/fw-test/.test(location.hash);
