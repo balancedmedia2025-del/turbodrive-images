@@ -19,7 +19,7 @@
     if(tn[0])tn[0].textContent='\uD83C\uDF86 ';
     if(tn[1])tn[1].textContent=' from TurboDrive India \uD83C\uDF89';}
   var st=document.createElement('style');
-  st.textContent='@media (max-width:600px){#td-xmas b::before{content:"\\1F386  "!important}#td-xmas b::after{content:" \\1F389"!important}}#td-fw{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9998}';
+  st.textContent='@media (max-width:600px){#td-xmas b::before{content:"\\1F386  "!important}#td-xmas b::after{content:" \\1F389"!important}}#td-ny{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.3);opacity:0;z-index:9999;text-align:center;padding:26px 44px 22px;border-radius:22px;background:radial-gradient(circle at 50% 0,rgba(200,16,46,.55),rgba(10,6,30,.92) 70%);border:1px solid rgba(255,210,63,.55);box-shadow:0 0 40px rgba(255,210,63,.35),0 20px 60px rgba(0,0,0,.6);transition:transform .6s cubic-bezier(.2,1.6,.4,1),opacity .5s;font-family:Poppins,Arial,sans-serif;pointer-events:auto;max-width:92vw}#td-ny.on{transform:translate(-50%,-50%) scale(1);opacity:1}#td-ny .y{font-size:15px;letter-spacing:6px;color:#ffd23f;font-weight:700}#td-ny .h{font-size:44px;line-height:1.1;font-weight:800;margin:6px 0 4px;background:linear-gradient(90deg,#ffd23f,#fff6c2,#ff9f1c,#ffd23f);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:tdsh 2.5s linear infinite}#td-ny .n{font-size:64px;font-weight:900;color:#fff;text-shadow:0 0 18px #ff3b3b,0 0 36px #c8102e;line-height:1}#td-ny .f{margin-top:10px;font-size:14px;color:#ddd;letter-spacing:1px}#td-ny button{position:absolute;top:6px;right:10px;background:none;border:0;color:#bbb;font-size:22px;cursor:pointer;padding:6px}@keyframes tdsh{to{background-position:200% center}}@media (max-width:600px){#td-ny{padding:20px 26px 18px}#td-ny .h{font-size:30px}#td-ny .n{font-size:48px}#td-ny .y{font-size:12px}}#td-fw{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9998}';
   document.head.appendChild(st);
 
   var cv=document.createElement('canvas');cv.id='td-fw';document.body.appendChild(cv);
@@ -55,7 +55,13 @@
     x.globalAlpha=1;
     if(t-t0>SHOW&&!rockets.length&&!parts.length&&!conf.length){cv.remove();running=false;return;}
     requestAnimationFrame(frame);}
-  function start(){confetti();for(var k=0;k<(mob?3:5);k++)setTimeout(launch,k*220);requestAnimationFrame(frame);}
+  function banner(){try{if(sessionStorage.getItem('td-ny-seen')&&!test)return;sessionStorage.setItem('td-ny-seen','1');}catch(e){}
+    var d=document.createElement('div');d.id='td-ny';d.className='notranslate';d.setAttribute('translate','no');
+    d.innerHTML='<button aria-label="Close">\u00d7</button><div class="y">\u2728 CHEERS TO \u2728</div><div class="h">Happy New Year</div><div class="n">2027</div><div class="f">from TurboDrive India \uD83C\uDF89</div>';
+    document.body.appendChild(d);requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.add('on');});});
+    function hide(){d.classList.remove('on');setTimeout(function(){d.remove();},700);}
+    d.querySelector('button').onclick=hide;setTimeout(hide,8000);}
+  function start(){banner();confetti();for(var k=0;k<(mob?3:5);k++)setTimeout(launch,k*220);requestAnimationFrame(frame);}
   document.addEventListener('visibilitychange',function(){if(document.hidden){running=false;}else if(cv.isConnected&&!running){running=true;requestAnimationFrame(frame);}});
   if(document.readyState==='complete')setTimeout(start,600);else addEventListener('load',function(){setTimeout(start,600);});
 })();
