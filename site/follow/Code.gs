@@ -29,7 +29,14 @@ function sheet_() {
 var VIEWER = '';   // optional: an email that can open the followers sheet (view only) - left empty for now
 var DAILY_LIMIT = 100;                          // free Gmail: about 100 email recipients a day
 
+var BLOCKED_SENDERS = ['balancedmedia2025@gmail.com'];   // never run or send from these accounts
+function guard_() {
+  var me = String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
+  if (BLOCKED_SENDERS.indexOf(me) >= 0) throw new Error('Stopped: this program must run only in the TurboDrive Gmail, not ' + me);
+}
+
 function setup() {
+  guard_();
   var sh = sheet_(), ss = sh.getParent();
   if (!ss.getSheetByName('Summary')) {
     var sm = ss.insertSheet('Summary');
@@ -119,6 +126,7 @@ function emailHtml_(lang, list, token, webapp) {
 }
 
 function dailyDigest() {
+  guard_();
   var p = PropertiesService.getScriptProperties(), since = Number(p.getProperty('LAST_SENT') || (Date.now() - 864e5)), now = Date.now();
   var webapp = ScriptApp.getService().getUrl(), sh = sheet_(), rows = sh.getDataRange().getValues().slice(1);
   var tz = 'Asia/Kolkata', day = Utilities.formatDate(new Date(), tz, 'd MMM');
@@ -143,6 +151,7 @@ function dailyDigest() {
 
 /** Send yourself a test email now (to the account owner). */
 function testEmail() {
+  guard_();
   var me = Session.getEffectiveUser().getEmail(), list = stories_('ml', Date.now() - 7 * 864e5);
   MailApp.sendEmail({to: me, subject: SITE.ml.subject + ' (test)', body: 'test', name: SENDER_NAME, htmlBody: emailHtml_('ml', list.slice(0, 5), 'test', ScriptApp.getService().getUrl() || '#')});
 }
