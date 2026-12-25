@@ -22,12 +22,27 @@ function sheet_() {
   if (id) { ss = SpreadsheetApp.openById(id); }
   else { ss = SpreadsheetApp.create('TurboDrive Followers'); p.setProperty('SHEET_ID', ss.getId()); }
   var sh = ss.getSheets()[0];
-  if (sh.getLastRow() === 0) { sh.appendRow(['Email', 'Language', 'Joined', 'Status', 'Token', 'Page']); sh.setFrozenRows(1); }
+  if (sh.getLastRow() === 0) { sh.setName('Followers'); sh.appendRow(['Email', 'Language', 'Joined', 'Status', 'Token', 'Page', 'Last sent']); sh.setFrozenRows(1); }
   return sh;
 }
 
+var VIEWER = '';   // optional: an email that can open the followers sheet (view only) - left empty for now
+var DAILY_LIMIT = 100;                          // free Gmail: about 100 email recipients a day
+
 function setup() {
-  sheet_();
+  var sh = sheet_(), ss = sh.getParent();
+  if (!ss.getSheetByName('Summary')) {
+    var sm = ss.insertSheet('Summary');
+    sm.getRange('A1:B6').setValues([
+      ['Active followers', '=COUNTIF(Followers!D:D,"active")'],
+      ['Unsubscribed', '=COUNTIF(Followers!D:D,"unsubscribed")'],
+      ['Malayalam / English', '=COUNTIFS(Followers!D:D,"active",Followers!B:B,"ml")&" / "&COUNTIFS(Followers!D:D,"active",Followers!B:B,"en")'],
+      ['Daily email limit', DAILY_LIMIT],
+      ['Status', '=IF(B1>=B4,"🔴 Over the daily limit - some followers get the email a day later. Time to upgrade.",IF(B1>=B4*0.8,"🟠 Close to the daily limit ("&B1&" of "&B4&")","🟢 OK ("&B1&" of "&B4&")"))'],
+      ['Last daily email', '']]);
+    sm.getRange('A1:A6').setFontWeight('bold'); sm.setColumnWidth(1, 170); sm.setColumnWidth(2, 520);
+  }
+  try { if (VIEWER) ss.addViewer(VIEWER); } catch (err) { Logger.log('share: ' + err); }
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyDigest') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('dailyDigest').timeBased().everyDays(1).atHour(19).nearMinute(0).inTimezone('Asia/Kolkata').create();
   PropertiesService.getScriptProperties().setProperty('LAST_SENT', String(Date.now()));
@@ -109,16 +124,21 @@ function dailyDigest() {
   var tz = 'Asia/Kolkata', day = Utilities.formatDate(new Date(), tz, 'd MMM');
   ['ml', 'en'].forEach(function (lang) {
     var list = stories_(lang, since); if (!list.length) return;
-    rows.forEach(function (r) {
-      if (r[3] !== 'active' || r[1] !== lang) return;
+    var todo = [];
+    rows.forEach(function (r, k) { if (r[3] === 'active' && r[1] === lang) todo.push({r: r, row: k + 2, last: r[6] ? new Date(r[6]).getTime() : 0}); });
+    todo.sort(function (a, b) { return a.last - b.last; });   // whoever waited longest goes first
+    todo.forEach(function (o) {
+      var r = o.r;
       if (MailApp.getRemainingDailyQuota() < 2) return;
       try {
         MailApp.sendEmail({to: r[0], subject: SITE[lang].subject + ' – ' + day, name: SENDER_NAME,
           body: list.map(function (o) { return o.t + '\n' + o.l; }).join('\n\n'), htmlBody: emailHtml_(lang, list, r[4], webapp)});
+        sh.getRange(o.row, 7).setValue(new Date());
       } catch (err) { Logger.log(r[0] + ': ' + err); }
     });
   });
   p.setProperty('LAST_SENT', String(now));
+  try { var sm = sh.getParent().getSheetByName('Summary'); if (sm) sm.getRange('B6').setValue(new Date()); } catch (err) {}
 }
 
 /** Send yourself a test email now (to the account owner). */
