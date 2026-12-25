@@ -25,14 +25,15 @@
       '@media (max-width:600px){#td-also a img{width:84px!important;height:52px!important;max-width:84px!important;min-width:84px!important;flex-basis:84px!important}#td-also a span{font-size:15px!important}}';
     document.head.appendChild(css);
     function get(u){return fetch(u).then(function(r){return r.json();}).then(function(j){return (j.feed&&j.feed.entry)||[];}).catch(function(){return [];});}
-    var base='/feeds/posts/summary';
-    Promise.all([label?get(base+'/-/'+encodeURIComponent(label)+'?alt=json&max-results=10'):Promise.resolve([]),get(base+'?alt=json&max-results=12')]).then(function(r){
+    var base='/feeds/posts/default';
+    Promise.all([label?get(base+'/-/'+encodeURIComponent(label)+'?alt=json&max-results=8'):Promise.resolve([]),get(base+'?alt=json&max-results=10')]).then(function(r){
       var seen={},out=[];
       r[0].concat(r[1]).forEach(function(e){
         var l=(e.link||[]).filter(function(x){return x.rel==='alternate';})[0];if(!l)return;
         var path=l.href.replace(/^https?:\/\/[^\/]+/,'').split('?')[0];
         if(path===here||seen[path])return;seen[path]=1;
-        var th=e.media$thumbnail&&e.media$thumbnail.url;if(th)th=th.replace(/\/s72(-c)?\//,'/w240-h144-c/').replace(/=s72(-c)?$/,'=w240-h144-c');
+        var th=e.media$thumbnail&&e.media$thumbnail.url;if(!th&&e.content){var mm=/<img[^>]+src=["']([^"']+)/i.exec(e.content.$t||'');if(mm)th=mm[1];}
+        if(th)th=th.replace(/\/s72(-c)?\//,'/w240-h144-c/').replace(/=s72(-c)?$/,'=w240-h144-c');
         out.push({h:path,t:(e.title&&e.title.$t)||'',i:th});
       });
       out=out.slice(0,3);if(!out.length)return;
