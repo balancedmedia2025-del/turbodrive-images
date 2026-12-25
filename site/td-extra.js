@@ -50,14 +50,37 @@
 
   /* ===== Follow pop-up: hide options that are not connected yet, add working ones ===== */
   (function(){try{
-    var FOLLOW_IT_FORM='';   // paste the follow.it form action link here once the follow.it account exists
+    var FOLLOW_URL='';   // the TurboDrive follow program's web-app link (.../exec) goes here
     var d=document.getElementById('follow-dlg');if(!d)return;
     var en=/^en\./.test(location.hostname);
-    if(!FOLLOW_IT_FORM){
-      var f=d.querySelector('#follow-form');if(f)f.style.display='none';
-      [].forEach.call(d.querySelectorAll('.follow-note,.follow-done,.follow-opt[data-link=push]'),function(e){e.style.display='none';});
-      var sub=d.querySelector('.dlg-head p');if(sub)sub.textContent=en?'Follow us for the latest car and bike news':'പുതിയ കാർ, ബൈക്ക് വാർത്തകൾക്ക് ഞങ്ങളെ ഫോളോ ചെയ്യൂ';
-    }else{var f2=d.querySelector('#follow-form');if(f2)f2.action=FOLLOW_IT_FORM;}
+    var f=d.querySelector('#follow-form'),sub=d.querySelector('.dlg-head p');
+    [].forEach.call(d.querySelectorAll('.follow-opt[data-link=push]'),function(e){e.style.display='none';});
+    if(!FOLLOW_URL){
+      if(f)f.style.display='none';
+      [].forEach.call(d.querySelectorAll('.follow-note,.follow-done'),function(e){e.style.display='none';});
+      if(sub)sub.textContent=en?'Follow us for the latest car and bike news':'പുതിയ കാർ, ബൈക്ക് വാർത്തകൾക്ക് ഞങ്ങളെ ഫോളോ ചെയ്യൂ';
+    }else if(f&&!f._td){
+      f._td=1;
+      if(sub)sub.textContent=en?'Get the day\'s new stories by email every evening at 7 PM':'ദിവസവും വൈകിട്ട് 7 മണിക്ക് പുതിയ വാർത്തകൾ ഇമെയിലിൽ';
+      var inp=f.querySelector('input[type=email]'),btn=f.querySelector('button');
+      if(inp)inp.placeholder=en?'Your email address':'നിങ്ങളുടെ ഇമെയിൽ വിലാസം';
+      if(btn)btn.textContent=en?'Follow':'ഫോളോ';
+      var hp=document.createElement('input');hp.name='website';hp.tabIndex=-1;hp.autocomplete='off';hp.setAttribute('aria-hidden','true');hp.style.cssText='position:absolute;left:-9999px;width:1px;height:1px';f.appendChild(hp);
+      var note=d.querySelector('.follow-note');if(note)note.textContent=en?'Free · No spam · Unsubscribe anytime':'സൗജന്യം · സ്പാം ഇല്ല · എപ്പോൾ വേണമെങ്കിലും അൺസബ്സ്ക്രൈബ് ചെയ്യാം';
+      var done=d.querySelector('.follow-done');
+      f.addEventListener('submit',function(ev){
+        ev.preventDefault();ev.stopImmediatePropagation();
+        var em=(inp&&inp.value||'').trim();if(!em||(inp&&!inp.checkValidity()))return;
+        if(btn){btn.disabled=true;btn.textContent='…';}
+        var body=new URLSearchParams({email:em,lang:en?'en':'ml',page:location.pathname,website:hp.value});
+        fetch(FOLLOW_URL,{method:'POST',mode:'no-cors',body:body}).then(function(){
+          f.style.display='none';
+          if(done){done.hidden=false;done.style.display='';done.textContent=en?'✅ Thank you! You are now following TurboDrive. New stories will reach your inbox every evening.':'✅ നന്ദി! നിങ്ങൾ TurboDrive ഫോളോ ചെയ്തു. ദിവസവും വൈകിട്ട് പുതിയ വാർത്തകൾ ഇമെയിലിൽ എത്തും.';}
+          try{localStorage.setItem('td-followed','1');}catch(e){}
+          try{if(window.gtag)gtag('event','follow_email',{lang:en?'en':'ml'});}catch(e){}
+        }).catch(function(){if(btn){btn.disabled=false;btn.textContent=en?'Try again':'വീണ്ടും ശ്രമിക്കൂ';}});
+      },true);
+    }
     var list=d.querySelector('.follow-list');
     if(list&&!d.querySelector('[data-link=instagram]')){
       var a=document.createElement('a');a.className='follow-opt';a.setAttribute('data-link','instagram');
@@ -66,7 +89,7 @@
       list.insertBefore(a,list.querySelector('.follow-opt'));
     }
     var bar=document.querySelector('#follow-bar .msg small');
-    if(bar&&!FOLLOW_IT_FORM)bar.textContent=en?'Follow TurboDrive on Instagram':'Instagram-ൽ TurboDrive ഫോളോ ചെയ്യൂ';
+    if(bar&&!FOLLOW_URL)bar.textContent=en?'Follow TurboDrive on Instagram':'Instagram-ൽ TurboDrive ഫോളോ ചെയ്യൂ';
   }catch(e){}})();
 
   /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 1 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */

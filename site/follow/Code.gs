@@ -1,0 +1,128 @@
+/**
+ * TurboDrive India - email follow system (Google Apps Script, runs in the TurboDrive Gmail account).
+ * Website Follow box -> doPost -> "Followers" sheet.  Daily 7 PM IST -> dailyDigest() emails new stories.
+ * Run setup() once (Run button), click Allow, then Deploy > New deployment > Web app
+ * (Execute as: Me, Who has access: Anyone) and send the /exec link to Claude.
+ */
+var SITE = {
+  ml: {feed: 'https://www.turbodriveindia.com/feeds/posts/default?alt=json&max-results=25', home: 'https://www.turbodriveindia.com/',
+       subject: '🚗 ഇന്നത്തെ TurboDrive വാർത്തകൾ', hello: 'നമസ്കാരം! ഇന്ന് TurboDrive-ൽ വന്ന പ്രധാന വാർത്തകൾ ഇതാ:',
+       more: 'മുഴുവൻ വായിക്കൂ →', all: 'എല്ലാ വാർത്തകളും കാണൂ', unsub: 'ഈ ഇമെയിൽ വേണ്ടെങ്കിൽ ഒറ്റ ക്ലിക്കിൽ നിർത്താം', font: "'Noto Sans Malayalam','Manjari',Arial,sans-serif"},
+  en: {feed: 'https://en.turbodriveindia.com/feeds/posts/default?alt=json&max-results=25', home: 'https://en.turbodriveindia.com/',
+       subject: "🚗 Today's TurboDrive news", hello: "Hello! Here are today's top stories on TurboDrive:",
+       more: 'Read more →', all: 'See all news', unsub: "Don't want these emails? Stop with one click", font: 'Arial,sans-serif'}
+};
+var SENDER_NAME = 'TurboDrive India';
+// Later, for news@turbodriveindia.com: add it in Gmail > Settings > Accounts > Send mail as, then switch MailApp.sendEmail to
+// the Gmail service send call with the option from: 'news@turbodriveindia.com'.
+var LOGO = 'https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/logo/wordmark-white.png';
+
+function sheet_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('SHEET_ID'), ss;
+  if (id) { ss = SpreadsheetApp.openById(id); }
+  else { ss = SpreadsheetApp.create('TurboDrive Followers'); p.setProperty('SHEET_ID', ss.getId()); }
+  var sh = ss.getSheets()[0];
+  if (sh.getLastRow() === 0) { sh.appendRow(['Email', 'Language', 'Joined', 'Status', 'Token', 'Page']); sh.setFrozenRows(1); }
+  return sh;
+}
+
+function setup() {
+  sheet_();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyDigest') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('dailyDigest').timeBased().everyDays(1).atHour(19).nearMinute(0).inTimezone('Asia/Kolkata').create();
+  PropertiesService.getScriptProperties().setProperty('LAST_SENT', String(Date.now()));
+  Logger.log('Ready. Followers sheet: ' + SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')).getUrl());
+}
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function doPost(e) {
+  var q = (e && e.parameter) || {};
+  if (q.website) return json_({ok: true});                       // spam-bot trap (hidden field)
+  var email = String(q.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email) || email.length > 120) return json_({ok: false, error: 'email'});
+  var lang = q.lang === 'en' ? 'en' : 'ml';
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var sh = sheet_(), data = sh.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0]).toLowerCase() === email) {
+        sh.getRange(i + 1, 2, 1, 3).setValues([[lang, data[i][2], 'active']]);
+        return json_({ok: true, again: true});
+      }
+    }
+    sh.appendRow([email, lang, new Date(), 'active', Utilities.getUuid(), String(q.page || '').slice(0, 200)]);
+  } finally { lock.releaseLock(); }
+  return json_({ok: true});
+}
+
+function doGet(e) {
+  var q = (e && e.parameter) || {};
+  var msg = 'TurboDrive India';
+  if (q.unsub) {
+    var sh = sheet_(), data = sh.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][4] === q.unsub) { sh.getRange(i + 1, 4).setValue('unsubscribed'); msg = 'You have been unsubscribed. ഇനി ഇമെയിൽ വരില്ല.'; break; }
+    }
+  }
+  return HtmlService.createHtmlOutput('<div style="font:18px Arial;text-align:center;padding:60px 20px">' + msg +
+    '<br><br><a href="https://www.turbodriveindia.com/">turbodriveindia.com</a></div>').setTitle('TurboDrive India');
+}
+
+function esc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function stories_(lang, since) {
+  var j = JSON.parse(UrlFetchApp.fetch(SITE[lang].feed, {muteHttpExceptions: true}).getContentText());
+  return ((j.feed && j.feed.entry) || []).filter(function (e) { return Date.parse(e.published.$t) > since; }).map(function (e) {
+    var link = e.link.filter(function (l) { return l.rel === 'alternate'; })[0].href, html = (e.content && e.content.$t) || '';
+    var th = e.media$thumbnail && e.media$thumbnail.url, m = /<img[^>]+src=["']([^"']+)/i.exec(html);
+    if (!th && m) th = m[1];
+    if (th) th = th.replace(/\/s72(-c)?\//, '/w640-h360-c/');
+    var text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return {t: e.title.$t, l: link, i: th, x: text.slice(0, 170) + '…', c: ((e.category || [])[0] || {}).term || ''};
+  });
+}
+
+function emailHtml_(lang, list, token, webapp) {
+  var S = SITE[lang], f = S.font, top = list[0], h = '';
+  h += '<div style="background:#eef0f3;padding:20px 0"><div style="max-width:600px;margin:0 auto;font-family:' + f + '">';
+  h += '<div style="background:#0b0b0b;padding:22px;text-align:center;border-radius:10px 10px 0 0"><img src="' + LOGO + '" alt="TurboDrive" height="28" style="height:28px"><div style="color:#bbb;font:12px Arial;margin-top:8px;letter-spacing:3px">DAILY CAR &amp; BIKE NEWS</div></div>';
+  h += '<div style="background:#fff;padding:24px 24px 8px"><p style="font-size:16px;color:#333;margin:0 0 18px">' + S.hello + '</p>';
+  h += '<a href="' + top.l + '" style="text-decoration:none;color:#111;display:block">' + (top.i ? '<img src="' + top.i + '" width="552" style="width:100%;max-width:552px;border-radius:10px;display:block" alt="">' : '') +
+       '<div style="color:#c8102e;font:700 11px Arial;letter-spacing:1.5px;margin:12px 0 4px;text-transform:uppercase">' + esc_(top.c) + '</div>' +
+       '<div style="font-weight:700;font-size:21px;line-height:1.4">' + esc_(top.t) + '</div><div style="font-size:15px;line-height:1.6;color:#444;margin-top:6px">' + esc_(top.x) + '</div>' +
+       '<div style="margin-top:10px;font-weight:700;color:#c8102e">' + S.more + '</div></a>';
+  list.slice(1, 8).forEach(function (o) {
+    h += '<a href="' + o.l + '" style="text-decoration:none;color:#111;display:block;border-top:1px solid #eee;margin-top:18px;padding-top:14px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+         (o.i ? '<td width="132" valign="top"><img src="' + o.i + '" width="120" height="68" style="border-radius:8px;object-fit:cover;display:block" alt=""></td>' : '') +
+         '<td valign="top"><div style="color:#c8102e;font:700 10px Arial;letter-spacing:1.5px;text-transform:uppercase">' + esc_(o.c) + '</div><div style="font-weight:700;font-size:16px;line-height:1.45">' + esc_(o.t) + '</div></td></tr></table></a>';
+  });
+  h += '<div style="text-align:center;margin:24px 0 18px"><a href="' + S.home + '" style="background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:8px;display:inline-block">' + S.all + '</a></div></div>';
+  h += '<div style="background:#111;color:#999;font-size:12px;line-height:1.8;text-align:center;padding:18px;border-radius:0 0 10px 10px">TurboDrive India · Kerala\'s car &amp; bike news<br>Instagram @turbodrive.in<br>' +
+       '<a href="' + webapp + '?unsub=' + token + '" style="color:#ccc">Unsubscribe</a> · ' + S.unsub + '</div></div></div>';
+  return h;
+}
+
+function dailyDigest() {
+  var p = PropertiesService.getScriptProperties(), since = Number(p.getProperty('LAST_SENT') || (Date.now() - 864e5)), now = Date.now();
+  var webapp = ScriptApp.getService().getUrl(), sh = sheet_(), rows = sh.getDataRange().getValues().slice(1);
+  var tz = 'Asia/Kolkata', day = Utilities.formatDate(new Date(), tz, 'd MMM');
+  ['ml', 'en'].forEach(function (lang) {
+    var list = stories_(lang, since); if (!list.length) return;
+    rows.forEach(function (r) {
+      if (r[3] !== 'active' || r[1] !== lang) return;
+      if (MailApp.getRemainingDailyQuota() < 2) return;
+      try {
+        MailApp.sendEmail({to: r[0], subject: SITE[lang].subject + ' – ' + day, name: SENDER_NAME,
+          body: list.map(function (o) { return o.t + '\n' + o.l; }).join('\n\n'), htmlBody: emailHtml_(lang, list, r[4], webapp)});
+      } catch (err) { Logger.log(r[0] + ': ' + err); }
+    });
+  });
+  p.setProperty('LAST_SENT', String(now));
+}
+
+/** Send yourself a test email now (to the account owner). */
+function testEmail() {
+  var me = Session.getEffectiveUser().getEmail(), list = stories_('ml', Date.now() - 7 * 864e5);
+  MailApp.sendEmail({to: me, subject: SITE.ml.subject + ' (test)', body: 'test', name: SENDER_NAME, htmlBody: emailHtml_('ml', list.slice(0, 5), 'test', ScriptApp.getService().getUrl() || '#')});
+}
