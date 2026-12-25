@@ -2,8 +2,60 @@
 (function(){
   var base='https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/site/';
   var l=document.createElement('link');l.rel='stylesheet';l.href=base+'td-extra.css';document.head.appendChild(l);
-  // first hero/lead photo: load first, others stay lazy
   try{var im=document.querySelector('#hero-slider img, .post-body img');if(im){im.loading='eager';im.setAttribute('fetchpriority','high');}}catch(e){}
-  // lighter snow on phones / save-data
   try{var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||''))){var s=document.getElementById('td-snow');if(s)s.style.display='none';}}catch(e){}
+
+  /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 1 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */
+  var FW_START=Date.parse('2026-12-31T20:00:00+05:30'), FW_END=Date.parse('2027-01-01T23:59:59+05:30');
+  var now=Date.now(), test=/fw-test/.test(location.hash);
+  if(!test && (now<FW_START||now>FW_END)) return;
+  try{if(sessionStorage.getItem('td-fw-off'))return;}catch(e){}
+
+  // greeting ribbon -> New Year text
+  var rb=document.getElementById('td-xmas');
+  if(rb){var b=rb.querySelector('b');if(b){b.textContent='Happy New Year 2027';}
+    rb.style.background='linear-gradient(90deg,#1a0b3d,#c8102e,#1a0b3d)';
+    var tn=[].slice.call(rb.childNodes).filter(function(n){return n.nodeType===3;});
+    if(tn[0])tn[0].textContent='\uD83C\uDF86 ';
+    if(tn[1])tn[1].textContent=' from TurboDrive India \uD83C\uDF89';}
+  var st=document.createElement('style');
+  st.textContent='#td-xmas b::before{content:"\\1F386  "!important}#td-xmas b::after{content:" \\1F389"!important}#td-fw{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9998}';
+  document.head.appendChild(st);
+
+  var cv=document.createElement('canvas');cv.id='td-fw';document.body.appendChild(cv);
+  var x=cv.getContext('2d'),W,H,dpr=Math.min(window.devicePixelRatio||1,2),mob=innerWidth<600;
+  function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);}
+  size();addEventListener('resize',size);
+  var COLS=['#ff3b3b','#ffd23f','#3bf0ff','#ff5ce1','#7cff6b','#ffffff','#ff9f1c','#b388ff'];
+  var rockets=[],parts=[],conf=[];
+  function rnd(a,b){return a+Math.random()*(b-a);}
+  function launch(){rockets.push({x:rnd(W*.15,W*.85),y:H,vx:rnd(-.6,.6),vy:-rnd(H*.0105,H*.0135)-6,ty:rnd(H*.12,H*.45),c:COLS[Math.random()*COLS.length|0]});}
+  function burst(r){var n=mob?55:95,c2=COLS[Math.random()*COLS.length|0],ring=Math.random()<.35;
+    for(var i=0;i<n;i++){var a=Math.PI*2*i/n,s=ring?4.2:rnd(1.2,5.2);
+      parts.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(55,85),max:85,c:Math.random()<.5?r.c:c2,sp:Math.random()<.25});}}
+  function confetti(){var n=mob?70:140;for(var i=0;i<n;i++)conf.push({x:W/2+rnd(-40,40),y:H*.35,vx:rnd(-9,9),vy:rnd(-12,-3),r:rnd(0,6.28),vr:rnd(-.3,.3),w:rnd(5,9),h:rnd(8,14),c:COLS[i%COLS.length],life:160});}
+  var running=true,last=0,next=0,shows=0,t0=performance.now(),SHOW=test?60000:45000;
+  function frame(t){
+    if(!running)return;
+    x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,0,W,H);
+    x.globalCompositeOperation='lighter';
+    if(t>next&&t-t0<SHOW){launch();if(Math.random()<.4)launch();next=t+rnd(500,1300);}
+    for(var i=rockets.length-1;i>=0;i--){var r=rockets[i];r.x+=r.vx;r.y+=r.vy;r.vy+=.12;
+      x.fillStyle=r.c;x.beginPath();x.arc(r.x,r.y,2.2,0,6.28);x.fill();
+      x.fillStyle='rgba(255,220,150,.5)';x.fillRect(r.x-1,r.y+3,2,8);
+      if(r.y<=r.ty||r.vy>=0){burst(r);rockets.splice(i,1);}}
+    for(i=parts.length-1;i>=0;i--){var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.975;p.vy=p.vy*.975+.06;p.life--;
+      var al=Math.max(p.life/p.max,0);if(p.sp&&Math.random()<.3)al*=.3;
+      x.globalAlpha=al;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,1.9,0,6.28);x.fill();
+      if(p.life<=0)parts.splice(i,1);}
+    x.globalAlpha=1;x.globalCompositeOperation='source-over';
+    for(i=conf.length-1;i>=0;i--){var f=conf[i];f.x+=f.vx;f.y+=f.vy;f.vx*=.98;f.vy=f.vy*.98+.22;f.r+=f.vr;f.life--;
+      x.save();x.translate(f.x,f.y);x.rotate(f.r);x.globalAlpha=Math.min(1,f.life/40);x.fillStyle=f.c;x.fillRect(-f.w/2,-f.h/2,f.w,f.h*Math.abs(Math.cos(f.r*2)));x.restore();
+      if(f.life<=0||f.y>H+20)conf.splice(i,1);}
+    x.globalAlpha=1;
+    if(t-t0>SHOW&&!rockets.length&&!parts.length&&!conf.length){cv.remove();running=false;return;}
+    requestAnimationFrame(frame);}
+  function start(){confetti();for(var k=0;k<(mob?3:5);k++)setTimeout(launch,k*220);requestAnimationFrame(frame);}
+  document.addEventListener('visibilitychange',function(){if(document.hidden){running=false;}else if(cv.isConnected&&!running){running=true;requestAnimationFrame(frame);}});
+  if(document.readyState==='complete')setTimeout(start,600);else addEventListener('load',function(){setTimeout(start,600);});
 })();
