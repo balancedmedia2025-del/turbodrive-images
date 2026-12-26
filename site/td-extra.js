@@ -353,7 +353,7 @@
         root.className='notranslate';
         root.innerHTML='<div class="qh"><h2>🎤 Ask TurboDrive</h2><p>Real questions from Kerala\'s car &amp; bike owners, answered by the TurboDrive team.</p>'+
           '<div class="qa-ask"><textarea id="qa-q" maxlength="600" placeholder="Ask your car or bike question…" rows="1"></textarea><button class="qa-go" id="qa-go">Ask</button></div>'+
-          '<div class="qa-note">Free for TurboDrive members. You get the answer by email. If we feature your question here, only your first name and district are shown.</div><div class="qa-msg" id="qa-msg"></div>'+
+          '<div class="qa-note" id="qa-note">Free for TurboDrive members. You get the answer by email. If we feature your question here, only your first name and district are shown.</div><div class="qa-msg" id="qa-msg"></div>'+
           '<div class="qa-st" id="qa-st"></div></div><div class="qa-ch" id="qa-ch"></div><div id="qa-list"><div class="qa-e">Loading answers…</div></div>';
         var CH=['All','Cars','Bikes','EV','Buying advice','Service'];
         var chEl=root.querySelector('#qa-ch');chEl.innerHTML=CH.map(function(c){return '<button data-c="'+c+'"'+(c==='All'?' class="on"':'')+'>'+c+'</button>';}).join('');
@@ -372,23 +372,25 @@
           root.querySelector('#qa-st').innerHTML='<span><b>'+(r.answered||0)+'</b> questions answered</span><span><b>'+(r.month||0)+'</b> this month</span>';draw();
           var h=location.hash.match(/^#q(\d+)$/);if(h){var t=document.getElementById('q'+h[1]);if(t){t.classList.add('hl');t.scrollIntoView({block:'start'});}}});
         var q=root.querySelector('#qa-q'),go=root.querySelector('#qa-go'),msg=root.querySelector('#qa-msg');
+        function mode(){var a=load(),m=!!(a&&a.s);go.textContent=m?'Ask':'Join & Ask';var n=root.querySelector('#qa-note');if(n)n.innerHTML=(m?'You get the answer by email.':'<b style="color:#fff">New here? Join TurboDrive free (one tap) to ask.</b> You get the answer by email.')+' If we feature your question here, only your first name and district are shown.';}
+        mode();
         function send(text){go.disabled=true;msg.style.color='#7ddc9a';msg.textContent='Sending…';var a=load();
           api({action:'ask',session:a.s,question:text}).then(function(r){go.disabled=false;
             if(r.ok){msg.textContent='✅ Sent! TurboDrive will reply by email. You can also see it in your Profile.';q.value='';try{var B=JSON.parse(localStorage.getItem('td-act')||'{}');B.asked=(B.asked||0)+1;localStorage.setItem('td-act',JSON.stringify(B));}catch(e){}}
-            else if(r.error==='session'){store(null);paintBtn();msg.textContent='';try{sessionStorage.setItem('td-pq',text);}catch(e){}showJoin();if(!dlg.open)dlg.showModal();}
+            else if(r.error==='session'){store(null);paintBtn();mode();msg.textContent='';try{sessionStorage.setItem('td-pq',text);}catch(e){}showJoin();if(!dlg.open)dlg.showModal();}
             else{msg.style.color='#ff8a98';msg.textContent=r.error==='limit'?'You can send 3 questions a day.':'Please try again.';}}).catch(function(){go.disabled=false;msg.style.color='#ff8a98';msg.textContent='Please try again.';});}
         go.onclick=function(){var text=q.value.trim();if(text.length<5){q.focus();return;}var a=load();
           if(a&&a.s){send(text);return;}
           try{sessionStorage.setItem('td-pq',text);}catch(e){}msg.style.color='#ccc';msg.textContent='Join TurboDrive (free, one tap) to send your question.';showJoin();if(!dlg.open)dlg.showModal();};
         dlg.addEventListener('close',function(){var a=load(),pq=null;try{pq=sessionStorage.getItem('td-pq');}catch(e){}
-          if(a&&a.s&&pq){try{sessionStorage.removeItem('td-pq');}catch(e){}q.value=pq;send(pq);}});
+          mode();if(a&&a.s&&pq){try{sessionStorage.removeItem('td-pq');}catch(e){}q.value=pq;send(pq);}});
         return;
       }
 
       /* small box at the end of stories */
       if(!/\/\d{4}\/\d{2}\//.test(location.pathname))return;var body=document.querySelector('.post-body');if(!body||document.querySelector('.td-qa-box'))return;
       var box=document.createElement('div');box.className='td-qa-box notranslate';
-      box.innerHTML='<div class="t">🎤 Ask TurboDrive</div><div class="s">Got a car or bike question? Ask the TurboDrive team. It\'s free.</div><div id="td-qa-one"></div><a class="go" href="'+QA+'">Ask your question →</a>';
+      box.innerHTML='<div class="t">🎤 Ask TurboDrive</div><div class="s">Got a car or bike question? Ask the TurboDrive team. It\'s free.</div><div id="td-qa-one"></div><a class="go" href="'+QA+'">'+((load()||{}).s?'Ask your question →':'Join &amp; ask your question →')+'</a>';
       body.parentNode.insertBefore(box,body.nextSibling);
       qaData(false,function(r){var x=r&&r.items&&r.items[0];if(!x)return;var el=box.querySelector('#td-qa-one');
         el.innerHTML='<div class="one"><b>❓ '+esc(x.q)+'</b><br>'+esc(x.a.length>160?x.a.slice(0,157)+'…':x.a)+' <a href="'+QA+'#q'+esc(x.id)+'" style="color:#ff6b7d">Read →</a></div>';});
