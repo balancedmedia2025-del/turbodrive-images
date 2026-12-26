@@ -60,8 +60,7 @@ function setup() {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-function doPost(e) {
-  var q = (e && e.parameter) || {};
+function follow_(q) {
   if (q.website) return json_({ok: true});                       // spam-bot trap (hidden field)
   var email = String(q.email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email) || email.length > 120) return json_({ok: false, error: 'email'});
@@ -78,6 +77,133 @@ function doPost(e) {
     sh.appendRow([email, lang, new Date(), 'active', Utilities.getUuid(), String(q.page || '').slice(0, 200)]);
   } finally { lock.releaseLock(); }
   return json_({ok: true});
+}
+
+/* ===================== TurboDrive Community: reader accounts ===================== */
+var GOOGLE_CLIENT_ID = '';   // OAuth web client ID from Google Cloud (TurboDrive account)
+var READERS_HEAD = ['Reader ID', 'Email', 'Name', 'Photo', 'Sign-in', 'Joined', 'Last seen', 'District', 'Interests', 'Vehicle',
+                    'Plan type', 'Plan budget', 'Plan when', 'Plan model', 'Language', 'Consent', 'Session', 'Status'];
+var C = {}; READERS_HEAD.forEach(function (h, i) { C[h] = i; });
+
+function doPost(e) {
+  var q = (e && e.parameter) || {};
+  if (e && e.postData && e.postData.contents && /^\s*\{/.test(e.postData.contents)) {
+    try { var b = JSON.parse(e.postData.contents); for (var k in b) q[k] = b[k]; } catch (err) {}
+  }
+  if (q.website) return json_({ok: true});                       // spam-bot trap
+  try {
+    switch (q.action) {
+      case 'google': return json_(signInGoogle_(q));
+      case 'join': return json_(joinEmail_(q));
+      case 'get': return json_(withSession_(q, function (row) { return {ok: true, profile: profile_(row)}; }));
+      case 'save': return json_(saveProfile_(q));
+      case 'delete': return json_(deleteReader_(q));
+      default: return follow_(q);
+    }
+  } catch (err) { Logger.log(err); return json_({ok: false, error: 'server'}); }
+}
+
+function readers_() {
+  var ss = sheet_().getParent(), sh = ss.getSheetByName('Readers');
+  if (!sh) { sh = ss.insertSheet('Readers', 0); sh.appendRow(READERS_HEAD); sh.setFrozenRows(1); sh.hideColumns(C['Session'] + 1); }
+  return sh;
+}
+function clean_(v, n) { return String(v == null ? '' : v).replace(/[<>\u0000-\u001f]/g, ' ').trim().slice(0, n || 80); }
+function list_(v, allowed) {
+  var a = Array.isArray(v) ? v : String(v || '').split(',');
+  return a.map(function (x) { return clean_(x, 30); }).filter(function (x) { return x && (!allowed || allowed.indexOf(x) >= 0); }).slice(0, 10).join(', ');
+}
+function profile_(r) {
+  return {id: r[C['Reader ID']], email: r[C['Email']], name: r[C['Name']], photo: r[C['Photo']], via: r[C['Sign-in']],
+    district: r[C['District']], interests: String(r[C['Interests']] || '').split(', ').filter(String), vehicle: r[C['Vehicle']],
+    planType: r[C['Plan type']], planBudget: r[C['Plan budget']], planWhen: r[C['Plan when']], planModel: r[C['Plan model']],
+    lang: r[C['Language']] || 'ml'};
+}
+function find_(sh, col, val) {
+  if (!val) return -1;
+  var v = sh.getRange(2, col + 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]).toLowerCase() === String(val).toLowerCase()) return i + 2;
+  return -1;
+}
+function addFollower_(email, lang) {
+  var sh = sheet_(), row = find_(sh, 0, email);
+  if (row < 0) sh.appendRow([email, lang === 'en' ? 'en' : 'ml', new Date(), 'active', Utilities.getUuid(), 'community', '']);
+  else if (sh.getRange(row, 4).getValue() !== 'active') sh.getRange(row, 4).setValue('active');
+}
+function upsert_(email, name, photo, via, lang) {
+  var sh = readers_(), row = find_(sh, C['Email'], email), now = new Date(), session = Utilities.getUuid();
+  if (row < 0) {
+    var r = READERS_HEAD.map(function () { return ''; });
+    r[C['Reader ID']] = 'TD' + Utilities.formatDate(now, 'Asia/Kolkata', 'yyMMdd') + Math.floor(1000 + Math.random() * 9000);
+    r[C['Email']] = email; r[C['Name']] = name; r[C['Photo']] = photo; r[C['Sign-in']] = via; r[C['Joined']] = now; r[C['Last seen']] = now;
+    r[C['Language']] = lang; r[C['Consent']] = 'Yes – ' + Utilities.formatDate(now, 'Asia/Kolkata', 'd MMM yyyy HH:mm'); r[C['Session']] = session; r[C['Status']] = 'active';
+    sh.appendRow(r); row = sh.getLastRow();
+  } else {
+    var cur = sh.getRange(row, 1, 1, READERS_HEAD.length).getValues()[0];
+    if (name) cur[C['Name']] = name; if (photo) cur[C['Photo']] = photo;
+    if (via === 'google') cur[C['Sign-in']] = 'google';
+    cur[C['Last seen']] = now; cur[C['Session']] = session; cur[C['Status']] = 'active';
+    sh.getRange(row, 1, 1, READERS_HEAD.length).setValues([cur]);
+  }
+  addFollower_(email, lang);
+  return {ok: true, session: session, profile: profile_(sh.getRange(row, 1, 1, READERS_HEAD.length).getValues()[0])};
+}
+function signInGoogle_(q) {
+  if (!GOOGLE_CLIENT_ID) return {ok: false, error: 'google_off'};
+  var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(q.credential || ''), {muteHttpExceptions: true});
+  if (res.getResponseCode() !== 200) return {ok: false, error: 'token'};
+  var t = JSON.parse(res.getContentText());
+  var issOk = t.iss === 'accounts.google.com' || t.iss === 'https://accounts.google.com';
+  if (t.aud !== GOOGLE_CLIENT_ID || !issOk || String(t.email_verified) !== 'true' || Number(t.exp) * 1000 < Date.now()) return {ok: false, error: 'token'};
+  if (q.consent !== true && q.consent !== 'true') return {ok: false, error: 'consent'};
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { return upsert_(String(t.email).toLowerCase(), clean_(t.name, 60), clean_(t.picture, 300), 'google', q.lang === 'en' ? 'en' : 'ml'); }
+  finally { lock.releaseLock(); }
+}
+function joinEmail_(q) {
+  var email = String(q.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email) || email.length > 120) return {ok: false, error: 'email'};
+  if (q.consent !== true && q.consent !== 'true') return {ok: false, error: 'consent'};
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var sh = readers_(), row = find_(sh, C['Email'], email);
+    if (row > 0) return {ok: false, error: 'exists'};           // already a member: must sign in with Google on a new device
+    return upsert_(email, clean_(q.name, 60), '', 'email', q.lang === 'en' ? 'en' : 'ml');
+  } finally { lock.releaseLock(); }
+}
+function withSession_(q, fn) {
+  var s = String(q.session || ''); if (s.length < 30) return {ok: false, error: 'session'};
+  var sh = readers_(), row = find_(sh, C['Session'], s);
+  if (row < 0) return {ok: false, error: 'session'};
+  return fn(sh.getRange(row, 1, 1, READERS_HEAD.length).getValues()[0], row, sh);
+}
+var DISTRICTS = ['Thiruvananthapuram', 'Kollam', 'Pathanamthitta', 'Alappuzha', 'Kottayam', 'Idukki', 'Ernakulam', 'Thrissur', 'Palakkad',
+                 'Malappuram', 'Kozhikode', 'Wayanad', 'Kannur', 'Kasaragod', 'Outside Kerala', 'Outside India'];
+var INTERESTS = ['Cars', 'Bikes', 'EV', 'Reviews', 'Launches', 'Motorsport', 'Road trips', 'Off-road'];
+function saveProfile_(q) {
+  return withSession_(q, function (r, row, sh) {
+    var p = q.profile || {};
+    if (p.name) r[C['Name']] = clean_(p.name, 60);
+    r[C['District']] = DISTRICTS.indexOf(p.district) >= 0 ? p.district : '';
+    r[C['Interests']] = list_(p.interests, INTERESTS);
+    r[C['Vehicle']] = clean_(p.vehicle, 60);
+    r[C['Plan type']] = ['SUV', 'Hatchback', 'Sedan', 'MPV', 'EV', 'Bike', 'Scooter', 'None'].indexOf(p.planType) >= 0 ? p.planType : '';
+    r[C['Plan budget']] = ['Under ₹5L', '₹5–10L', '₹10–15L', '₹15–25L', '₹25L+'].indexOf(p.planBudget) >= 0 ? p.planBudget : '';
+    r[C['Plan when']] = ['Within 3 months', '3–6 months', '6–12 months', 'Just looking'].indexOf(p.planWhen) >= 0 ? p.planWhen : '';
+    r[C['Plan model']] = clean_(p.planModel, 60);
+    r[C['Language']] = p.lang === 'en' ? 'en' : 'ml';
+    r[C['Last seen']] = new Date();
+    sh.getRange(row, 1, 1, READERS_HEAD.length).setValues([r]);
+    var f = sheet_(), fr = find_(f, 0, r[C['Email']]); if (fr > 0) f.getRange(fr, 2).setValue(r[C['Language']]);
+    return {ok: true, profile: profile_(r)};
+  });
+}
+function deleteReader_(q) {
+  return withSession_(q, function (r, row, sh) {
+    var email = r[C['Email']]; sh.deleteRow(row);
+    var f = sheet_(), fr = find_(f, 0, email); if (fr > 0) f.getRange(fr, 4).setValue('unsubscribed');
+    return {ok: true, deleted: true};
+  });
 }
 
 function doGet(e) {

@@ -92,6 +92,101 @@
     if(bar)bar.textContent=FOLLOW_URL?(en?'Get the day\'s new stories by email every evening':'ദിവസവും വൈകിട്ട് പുതിയ വാർത്തകൾ ഇമെയിലിൽ'):(en?'Follow TurboDrive on Instagram':'Instagram-ൽ TurboDrive ഫോളോ ചെയ്യൂ');
   }catch(e){}})();
 
+
+  /* ===== TurboDrive Community: Join + Profile (reader accounts) ===== */
+  (function(){try{
+    var API='https://script.google.com/macros/s/AKfycbwLJhEgOSijeiJdlxhyNe6iPyR_vuT7Ep9vyqfhlcK27bgUepk4IlxQ3y3y1VWrrJnu5A/exec';
+    var GOOGLE_CLIENT_ID='';   // switches the whole Join/Profile feature on
+    if(!GOOGLE_CLIENT_ID||!/turbodriveindia\.com$/.test(location.hostname))return;
+    var en=/^en\./.test(location.hostname);
+    var T=en?{join:'Join',profile:'Profile',jt:'Join TurboDrive',js:'Free TurboDrive account, in one tap',p1:'Only the news you like, by email',p2:'Exclusive offers on the car or bike you plan to buy',p3:'Road trips, off-road sessions and test-drive invites',or:'or',email:'Your email',name:'Your name (optional)',jbtn:'Join with email',consent:'I agree to the TurboDrive <a href="/p/privacy-policy.html" target="_blank">Privacy Policy</a>. TurboDrive may email me news and offers.',note:'No password · Delete your account anytime',needc:'Please tick the consent box first.',exists:'This email is already a member. Please use Continue with Google.',err:'Something went wrong. Please try again.',welcome:'Welcome',about:'Tell us a little about you (optional)',nm:'Name',dist:'District',ints:'Interests',veh:'Your current vehicle',vehph:'e.g. Maruti Swift 2019',plan:'Planning to buy?',model:'Which model?',modelph:'e.g. Hyundai Creta EV',when:'When?',budget:'Budget',lang:'Email language',save:'Save',saved:'✅ Saved',out:'Sign out',del:'Delete my account',del2:'Tap again to delete permanently',deleted:'Your account has been deleted.',choose:'Choose'}
+      :{join:'ചേരൂ',profile:'പ്രൊഫൈൽ',jt:'TurboDrive-ൽ ചേരൂ',js:'സൗജന്യ TurboDrive അക്കൗണ്ട് – ഒറ്റ ടാപ്പിൽ',p1:'നിങ്ങൾക്ക് ഇഷ്ടമുള്ള വാർത്തകൾ മാത്രം ഇമെയിലിൽ',p2:'വാങ്ങാൻ പ്ലാനുള്ള വാഹനത്തിന് എക്സ്ക്ലൂസീവ് ഓഫറുകൾ',p3:'റോഡ് ട്രിപ്പുകൾ, ഓഫ്-റോഡ് സെഷനുകൾ, ടെസ്റ്റ് ഡ്രൈവ് ക്ഷണങ്ങൾ',or:'അല്ലെങ്കിൽ',email:'നിങ്ങളുടെ ഇമെയിൽ',name:'പേര് (ഐച്ഛികം)',jbtn:'ഇമെയിൽ ഉപയോഗിച്ച് ചേരൂ',consent:'TurboDrive-ന്റെ <a href="/p/privacy-policy.html" target="_blank">Privacy Policy</a> അംഗീകരിക്കുന്നു. വാർത്തകളും ഓഫറുകളും ഇമെയിലിൽ അയയ്ക്കാം.',note:'പാസ്‌വേഡ് വേണ്ട · എപ്പോൾ വേണമെങ്കിലും അക്കൗണ്ട് ഡിലീറ്റ് ചെയ്യാം',needc:'ആദ്യം സമ്മതം ടിക്ക് ചെയ്യൂ.',exists:'ഈ ഇമെയിൽ ഇതിനകം അംഗമാണ്. Continue with Google ഉപയോഗിക്കൂ.',err:'എന്തോ പിശക് സംഭവിച്ചു. വീണ്ടും ശ്രമിക്കൂ.',welcome:'സ്വാഗതം',about:'നിങ്ങളെക്കുറിച്ച് കുറച്ച് പറയൂ (ഐച്ഛികം)',nm:'പേര്',dist:'ജില്ല',ints:'താൽപ്പര്യങ്ങൾ',veh:'ഇപ്പോഴത്തെ വാഹനം',vehph:'ഉദാ: Maruti Swift 2019',plan:'പുതിയ വാഹനം വാങ്ങാൻ പ്ലാനുണ്ടോ?',model:'ഏത് മോഡൽ?',modelph:'ഉദാ: Hyundai Creta EV',when:'എപ്പോൾ?',budget:'ബജറ്റ്',lang:'ഇമെയിൽ ഭാഷ',save:'സേവ് ചെയ്യൂ',saved:'✅ സേവ് ചെയ്തു',out:'സൈൻ ഔട്ട്',del:'അക്കൗണ്ട് ഡിലീറ്റ് ചെയ്യുക',del2:'സ്ഥിരമായി ഡിലീറ്റ് ചെയ്യാൻ വീണ്ടും ടാപ്പ് ചെയ്യൂ',deleted:'നിങ്ങളുടെ അക്കൗണ്ട് ഡിലീറ്റ് ചെയ്തു.',choose:'തിരഞ്ഞെടുക്കൂ'};
+    var DIST=['Thiruvananthapuram','Kollam','Pathanamthitta','Alappuzha','Kottayam','Idukki','Ernakulam','Thrissur','Palakkad','Malappuram','Kozhikode','Wayanad','Kannur','Kasaragod','Outside Kerala','Outside India'];
+    var INTS=['Cars','Bikes','EV','Reviews','Launches','Motorsport','Road trips','Off-road'];
+    var PT=['SUV','Hatchback','Sedan','MPV','EV','Bike','Scooter','None'],PW=['Within 3 months','3–6 months','6–12 months','Just looking'],PB=['Under ₹5L','₹5–10L','₹10–15L','₹15–25L','₹25L+'];
+    function store(v){try{if(v)localStorage.setItem('td-acct',JSON.stringify(v));else localStorage.removeItem('td-acct');}catch(e){}}
+    function load(){try{return JSON.parse(localStorage.getItem('td-acct')||'null');}catch(e){return null;}}
+    function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+    function api(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json();});}
+    var css=document.createElement('style');
+    css.textContent='.td-acct-btn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:10px;border:1px solid #3a3a3a;background:#141414;color:#eee;font:600 14px/1 Poppins,Arial,sans-serif;cursor:pointer;margin-right:8px;white-space:nowrap}.td-acct-btn img,.td-acct-btn i{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;background:#c8102e;color:#fff}'+
+    '#td-acct{border:1px solid #2a2a2a;border-radius:16px;background:#121212;color:#eee;padding:0;width:min(440px,94vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #000}#td-acct::backdrop{background:rgba(0,0,0,.65)}'+
+    '#td-acct .w{padding:22px}#td-acct .x{position:sticky;top:0;float:right;margin:-8px -8px 0 0;background:none;border:0;color:#aaa;font-size:26px;cursor:pointer;width:44px;height:44px}#td-acct h3{font-size:22px;margin:0 0 4px;color:#fff}#td-acct .s{color:#aaa;font-size:14px;margin:0 0 14px}'+
+    '#td-acct .pk{display:flex;gap:10px;align-items:center;font-size:14px;margin:8px 0;color:#ddd}#td-acct .pk b{width:30px;height:30px;border-radius:9px;background:#1e1e1e;display:grid;place-items:center;flex:none}'+
+    '#td-acct .or{display:flex;align-items:center;gap:10px;color:#777;font-size:13px;margin:14px 0 8px}#td-acct .or:before,#td-acct .or:after{content:"";flex:1;height:1px;background:#2a2a2a}'+
+    '#td-acct input[type=text],#td-acct input[type=email],#td-acct select{width:100%;box-sizing:border-box;height:46px;border-radius:10px;border:1px solid #333;background:#1a1a1a;color:#eee;padding:0 12px;font-size:16px;margin:6px 0 0}'+
+    '#td-acct .btn{display:block;width:100%;height:48px;border:0;border-radius:11px;background:#c8102e;color:#fff;font:700 16px Poppins,Arial,sans-serif;cursor:pointer;margin-top:10px}#td-acct .btn:disabled{opacity:.6}'+
+    '#td-acct .ck{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#bbb;margin-top:14px;line-height:1.5}#td-acct .ck input{width:20px;height:20px;margin:1px 0 0;accent-color:#c8102e;flex:none}#td-acct .ck a{color:#ff6b7d}'+
+    '#td-acct .nt{text-align:center;color:#777;font-size:12px;margin-top:12px}#td-acct .msg{min-height:18px;font-size:13px;margin-top:10px;color:#ff8a98}#td-acct .msg.ok{color:#7ddc9a}'+
+    '#td-acct .lb{font-weight:700;font-size:13px;color:#bbb;margin-top:16px}#td-acct .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#td-acct .ch button{min-height:38px;padding:0 14px;border-radius:20px;border:1px solid #333;background:none;color:#ddd;font-size:14px;cursor:pointer}#td-acct .ch button.on{background:rgba(200,16,46,.22);border-color:#c8102e;color:#fff}'+
+    '#td-acct .me{display:flex;gap:12px;align-items:center;margin-bottom:6px}#td-acct .me img,#td-acct .me i{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#c8102e;display:grid;place-items:center;font:700 20px Arial;color:#fff;font-style:normal;flex:none}'+
+    '#td-acct .lk{display:flex;justify-content:space-between;margin-top:16px;font-size:13px}#td-acct .lk button{background:none;border:0;color:#999;text-decoration:underline;cursor:pointer;padding:8px 0;font-size:13px}#td-acct .lk .dl{color:#ff6b7d}'+
+    '#td-gbtn{display:flex;justify-content:center;min-height:44px;margin-top:6px}.td-join-link{display:block;text-align:center;margin-top:12px;color:#ff6b7d;font-weight:600;font-size:14px;cursor:pointer}'+
+    '@media (max-width:600px){.td-acct-btn span{display:none}.td-acct-btn{padding:0 10px;margin-right:6px}}';
+    document.head.appendChild(css);
+    var dlg=document.createElement('dialog');dlg.id='td-acct';dlg.className='notranslate';document.body.appendChild(dlg);
+    dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close();});
+    var btn=document.createElement('button');btn.type='button';btn.className='td-acct-btn';
+    var fb=document.querySelector('.head-tools [data-follow], [data-follow]');
+    if(fb&&fb.parentNode)fb.parentNode.insertBefore(btn,fb);
+    function paintBtn(){var a=load();
+      if(a&&a.p){var p=a.p;btn.innerHTML=(p.photo?'<img alt="" src="'+esc(p.photo)+'" referrerpolicy="no-referrer">':'<i>'+esc((p.name||p.email||'?').charAt(0).toUpperCase())+'</i>')+'<span>'+T.profile+'</span>';}
+      else btn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>'+T.join+'</span>';}
+    paintBtn();
+    function open(){var a=load();if(a&&a.s)showProfile(a);else showJoin();if(!dlg.open)dlg.showModal();}
+    btn.addEventListener('click',open);window.tdOpenAccount=open;
+    var fd=document.getElementById('follow-dlg');
+    if(fd&&!fd.querySelector('.td-join-link')){var jl=document.createElement('a');jl.className='td-join-link';jl.textContent='⭐ '+(en?'Join the TurboDrive Community →':'TurboDrive കമ്മ്യൂണിറ്റിയിൽ ചേരൂ →');jl.addEventListener('click',function(){try{fd.close();}catch(e){}open();});(fd.querySelector('.follow-list')||fd).appendChild(jl);}
+    function gis(cb){if(window.google&&google.accounts&&google.accounts.id)return cb();var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=cb;document.head.appendChild(s);}
+    function done(r,msg){if(r&&r.ok){store({s:r.session,p:r.profile});paintBtn();showProfile(load(),true);try{if(window.gtag)gtag('event','sign_up',{method:r.profile.via});}catch(e){}}else{msg.textContent=r&&r.error==='exists'?T.exists:r&&r.error==='consent'?T.needc:T.err;}}
+    function showJoin(){
+      dlg.innerHTML='<div class="w"><button class="x" aria-label="Close">×</button><h3>'+T.jt+'</h3><p class="s">'+T.js+'</p><div class="pk"><b>📰</b>'+T.p1+'</div><div class="pk"><b>🎁</b>'+T.p2+'</div><div class="pk"><b>🏍️</b>'+T.p3+'</div>'+
+        '<label class="ck"><input type="checkbox" id="td-cons"><span>'+T.consent+'</span></label><div id="td-gbtn"></div><div class="or">'+T.or+'</div>'+
+        '<input type="email" id="td-em" placeholder="'+T.email+'" autocomplete="email"><input type="text" id="td-nm" placeholder="'+T.name+'" autocomplete="name"><input type="text" name="website" id="td-hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:1px;width:1px">'+
+        '<button class="btn" id="td-jb">'+T.jbtn+'</button><div class="msg" id="td-msg"></div><div class="nt">'+T.note+'</div></div>';
+      dlg.querySelector('.x').onclick=function(){dlg.close();};
+      var msg=dlg.querySelector('#td-msg'),cons=dlg.querySelector('#td-cons');
+      gis(function(){try{google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,ux_mode:'popup',callback:function(res){
+          if(!cons.checked){msg.textContent=T.needc;return;}msg.textContent='…';
+          api({action:'google',credential:res.credential,consent:true,lang:en?'en':'ml'}).then(function(r){done(r,msg);}).catch(function(){msg.textContent=T.err;});}});
+        google.accounts.id.renderButton(dlg.querySelector('#td-gbtn'),{theme:'filled_black',size:'large',text:'continue_with',shape:'pill',width:Math.min(380,dlg.clientWidth-44)});}catch(e){}});
+      dlg.querySelector('#td-jb').onclick=function(){var em=dlg.querySelector('#td-em');
+        if(!cons.checked){msg.textContent=T.needc;return;}if(!em.value||!em.checkValidity()){em.focus();return;}
+        var b=this;b.disabled=true;msg.textContent='…';
+        api({action:'join',email:em.value.trim(),name:dlg.querySelector('#td-nm').value,consent:true,lang:en?'en':'ml',website:dlg.querySelector('#td-hp').value}).then(function(r){b.disabled=false;done(r,msg);}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
+    }
+    function chips(name,opts,val,multi){return '<div class="ch" data-k="'+name+'"'+(multi?' data-m="1"':'')+'>'+opts.map(function(o){var on=multi?(val||[]).indexOf(o)>=0:val===o;return '<button type="button" class="'+(on?'on':'')+'" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}
+    function showProfile(a,fresh){
+      var p=a.p||{};
+      dlg.innerHTML='<div class="w"><button class="x" aria-label="Close">×</button><div class="me">'+(p.photo?'<img alt="" src="'+esc(p.photo)+'" referrerpolicy="no-referrer">':'<i>'+esc((p.name||p.email||'?').charAt(0).toUpperCase())+'</i>')+'<div><h3>'+T.welcome+(p.name?', '+esc(p.name.split(' ')[0]):'')+'! 👋</h3><div class="s" style="margin:0">'+esc(p.email)+'</div></div></div>'+
+        '<p class="s">'+T.about+'</p>'+
+        '<div class="lb">'+T.nm+'</div><input type="text" id="f-name" value="'+esc(p.name)+'">'+
+        '<div class="lb">'+T.dist+'</div><select id="f-dist"><option value="">'+T.choose+'</option>'+DIST.map(function(d){return '<option'+(p.district===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select>'+
+        '<div class="lb">'+T.ints+'</div>'+chips('interests',INTS,p.interests,1)+
+        '<div class="lb">'+T.veh+'</div><input type="text" id="f-veh" placeholder="'+T.vehph+'" value="'+esc(p.vehicle)+'">'+
+        '<div class="lb">'+T.plan+'</div>'+chips('planType',PT,p.planType)+
+        '<div class="lb">'+T.model+'</div><input type="text" id="f-model" placeholder="'+T.modelph+'" value="'+esc(p.planModel)+'">'+
+        '<div class="lb">'+T.when+'</div>'+chips('planWhen',PW,p.planWhen)+
+        '<div class="lb">'+T.budget+'</div>'+chips('planBudget',PB,p.planBudget)+
+        '<div class="lb">'+T.lang+'</div>'+chips('lang',['Malayalam','English'],p.lang==='en'?'English':'Malayalam')+
+        '<button class="btn" id="f-save">'+T.save+'</button><div class="msg" id="f-msg"></div>'+
+        '<div class="lk"><button id="f-out">'+T.out+'</button><button class="dl" id="f-del">'+T.del+'</button></div></div>';
+      dlg.querySelector('.x').onclick=function(){dlg.close();};
+      [].forEach.call(dlg.querySelectorAll('.ch'),function(g){g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+        if(g.dataset.m)b.classList.toggle('on');else{var was=b.classList.contains('on');[].forEach.call(g.children,function(c){c.classList.remove('on');});if(!was)b.classList.add('on');}});});
+      function val(k){var g=dlg.querySelector('.ch[data-k='+k+']');var on=[].filter.call(g.children,function(c){return c.classList.contains('on');}).map(function(c){return c.dataset.v;});return g.dataset.m?on:(on[0]||'');}
+      var msg=dlg.querySelector('#f-msg');
+      dlg.querySelector('#f-save').onclick=function(){var b=this;b.disabled=true;msg.className='msg';msg.textContent='…';
+        var prof={name:dlg.querySelector('#f-name').value,district:dlg.querySelector('#f-dist').value,interests:val('interests'),vehicle:dlg.querySelector('#f-veh').value,planType:val('planType'),planModel:dlg.querySelector('#f-model').value,planWhen:val('planWhen'),planBudget:val('planBudget'),lang:val('lang')==='English'?'en':'ml'};
+        api({action:'save',session:a.s,profile:prof}).then(function(r){b.disabled=false;
+          if(r.ok){a.p=r.profile;store(a);paintBtn();msg.className='msg ok';msg.textContent=T.saved;try{if(window.gtag)gtag('event','profile_save');}catch(e){}}
+          else if(r.error==='session'){store(null);paintBtn();showJoin();}else msg.textContent=T.err;}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
+      dlg.querySelector('#f-out').onclick=function(){store(null);paintBtn();try{google.accounts.id.disableAutoSelect();}catch(e){}dlg.close();};
+      var arm=false;dlg.querySelector('#f-del').onclick=function(){var b=this;if(!arm){arm=true;b.textContent=T.del2;return;}
+        b.disabled=true;api({action:'delete',session:a.s}).then(function(r){store(null);paintBtn();dlg.innerHTML='<div class="w"><h3>'+T.deleted+'</h3><button class="btn" id="f-cl">OK</button></div>';dlg.querySelector('#f-cl').onclick=function(){dlg.close();};}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
+    }
+  }catch(e){}})();
+
   /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 1 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */
   var FW_START=Date.parse('2026-12-31T20:00:00+05:30'), FW_END=Date.parse('2027-01-01T23:59:59+05:30');
   var now=Date.now(), test=/fw-test/.test(location.hash);
