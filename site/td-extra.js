@@ -96,7 +96,7 @@
   /* ===== TurboDrive Community: Join + Profile (reader accounts) ===== */
   (function(){try{
     var API='https://script.google.com/macros/s/AKfycbwLJhEgOSijeiJdlxhyNe6iPyR_vuT7Ep9vyqfhlcK27bgUepk4IlxQ3y3y1VWrrJnu5A/exec';
-    var GOOGLE_CLIENT_ID='';   // switches the whole Join/Profile feature on
+    var GOOGLE_CLIENT_ID='897661341890-b54kge6lt76iu26t55d0slfg7cvuc9av.apps.googleusercontent.com';   // switches the whole Join/Profile feature on
     if(!GOOGLE_CLIENT_ID||!/turbodriveindia\.com$/.test(location.hostname))return;
     var en=/^en\./.test(location.hostname);
     var T=en?{join:'Join',profile:'Profile',jt:'Join TurboDrive',js:'Free TurboDrive account, in one tap',p1:'Only the news you like, by email',p2:'Exclusive offers on the car or bike you plan to buy',p3:'Road trips, off-road sessions and test-drive invites',or:'or',email:'Your email',name:'Your name (optional)',jbtn:'Join with email',consent:'I agree to the TurboDrive <a href="/p/privacy-policy.html" target="_blank">Privacy Policy</a>. TurboDrive may email me news and offers.',note:'No password · Delete your account anytime',needc:'Please tick the consent box first.',exists:'This email is already a member. Please use Continue with Google.',err:'Something went wrong. Please try again.',welcome:'Welcome',about:'Tell us a little about you (optional)',nm:'Name',dist:'District',ints:'Interests',veh:'Your current vehicle',vehph:'e.g. Maruti Swift 2019',plan:'Planning to buy?',model:'Which model?',modelph:'e.g. Hyundai Creta EV',when:'When?',budget:'Budget',lang:'Email language',save:'Save',saved:'✅ Saved',out:'Sign out',del:'Delete my account',del2:'Tap again to delete permanently',deleted:'Your account has been deleted.',choose:'Choose'}
