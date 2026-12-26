@@ -504,5 +504,6 @@
   document.head.appendChild(st);
   var a=document.createElement('a');a.id='td-bikeguide';a.className='notranslate';a.href=G;
   a.innerHTML='<i>🏍️</i><span><b>Buying a bike? Best Bikes Under ₹2.5 Lakh</b><small>9 bikes compared with Kerala on-road prices</small></span><em>→</em>';
-  body.parentNode.insertBefore(a,body.nextSibling);
+  var put=function(){body.parentNode.insertBefore(a,body.nextSibling);};
+  if(location.hostname==='www.turbodriveindia.com'){fetch(G,{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok)put();}).catch(function(){});}
 }catch(e){}})();
