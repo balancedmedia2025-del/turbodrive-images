@@ -181,7 +181,7 @@
       dlg.querySelector('#f-save').onclick=function(){var b=this;b.disabled=true;msg.className='msg';msg.textContent='…';
         var prof={name:dlg.querySelector('#f-name').value,district:dlg.querySelector('#f-dist').value,interests:val('interests'),vehicle:dlg.querySelector('#f-veh').value,planType:val('planType'),planModel:dlg.querySelector('#f-model').value,planWhen:val('planWhen'),planBudget:val('planBudget'),lang:val('lang')==='English'?'en':'ml'};
         api({action:'save',session:a.s,profile:prof}).then(function(r){b.disabled=false;
-          if(r.ok){a.p=r.profile;store(a);paintBtn();msg.className='msg ok';msg.textContent=T.saved;try{if(window.gtag)gtag('event','profile_save');}catch(e){}}
+          if(r.ok){a.p=r.profile;store(a);paintBtn();msg.className='msg ok';msg.textContent=T.saved;try{if(window.gtag)gtag('event','profile_save');}catch(e){}b.disabled=true;setTimeout(function(){try{dlg.close();}catch(e){}},1200);}
           else if(r.error==='session'){store(null);paintBtn();showJoin();}else msg.textContent=T.err;}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
       dlg.querySelector('#f-out').onclick=function(){store(null);paintBtn();try{google.accounts.id.disableAutoSelect();}catch(e){}dlg.close();};
       var arm=false;dlg.querySelector('#f-del').onclick=function(){var b=this;if(!arm){arm=true;b.textContent=T.del2;return;}
