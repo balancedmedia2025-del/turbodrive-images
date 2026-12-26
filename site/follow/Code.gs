@@ -366,6 +366,47 @@ function setupAnswers() {
   Logger.log('Answers: ready');
 }
 
+
+/* ---------- Google Trends alerts (bot writes site/trends.json) ---------- */
+var TREND_TO = 'updates.turbodriveindia@gmail.com,balancedmedia2025@gmail.com';
+var TREND_JSON = 'https://raw.githubusercontent.com/balancedmedia2025-del/turbodrive-images/main/site/trends.json';
+/** Runs every 2 hours (8 AM - 10 PM IST): emails trending vehicle topics the bot saved as drafts. */
+function trendAlert() {
+  guard_();
+  var h = Number(Utilities.formatDate(new Date(), 'Asia/Kolkata', 'H'));
+  if (h < 8 || h > 22) return;
+  var r = UrlFetchApp.fetch(TREND_JSON + '?t=' + Date.now(), {muteHttpExceptions: true});
+  if (r.getResponseCode() !== 200) return;
+  var data = JSON.parse(r.getContentText()), props = PropertiesService.getScriptProperties();
+  var last = Number(props.getProperty('TREND_LAST') || 0);
+  var fresh = (data.alerts || []).filter(function (a) { return a.t > last; });
+  if (!fresh.length) return;
+  if (MailApp.getRemainingDailyQuota() < 4) return;
+  var rows = fresh.map(function (a) {
+    return '<div style="border:1px solid #eee;border-radius:10px;padding:14px;margin:0 0 12px">' +
+      '<div style="font:700 12px Arial;color:#c8102e;letter-spacing:1px">🔥 TRENDING: ' + esc_(a.query) + (a.traffic ? ' · ' + esc_(a.traffic) + ' searches' : '') + '</div>' +
+      '<div style="font:700 16px/1.4 Arial;color:#111;margin:6px 0">' + esc_(a.title) + '</div>' +
+      '<div style="font-size:13px;color:#666">Source: ' + esc_(a.source || '') + ' · Status: <b>' + esc_(a.status) + '</b></div>' +
+      '<div style="margin-top:10px"><a href="' + esc_(a.edit) + '" style="background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:9px 16px;border-radius:8px;display:inline-block;font-size:14px">Open draft in Blogger</a> ' +
+      '<a href="' + esc_(a.source_url) + '" style="color:#c8102e;font-size:13px;margin-left:8px">Read source</a></div></div>';
+  }).join('');
+  var html = '<div style="background:#eef0f3;padding:20px 0"><div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif">' +
+    '<div style="background:#0b0b0b;padding:18px;text-align:center;border-radius:10px 10px 0 0"><img src="cid:tdlogo" alt="TurboDrive" height="24" style="height:24px"><div style="color:#bbb;font:12px Arial;margin-top:8px;letter-spacing:3px">TREND ALERT</div></div>' +
+    '<div style="background:#fff;padding:20px"><p style="font-size:15px;color:#333;margin:0 0 14px">People in India are searching for these right now. The bot has written a draft for each. Check it, add your own take and publish.</p>' + rows + '</div>' +
+    '<div style="background:#111;color:#999;font-size:12px;text-align:center;padding:14px;border-radius:0 0 10px 10px">TurboDrive India · Google Trends alert</div></div></div>';
+  MailApp.sendEmail({to: TREND_TO, subject: '🔥 TurboDrive trend alert: ' + fresh[0].query + (fresh.length > 1 ? ' +' + (fresh.length - 1) + ' more' : ''),
+    name: SENDER_NAME, body: fresh.map(function (a) { return 'TRENDING: ' + a.query + '\n' + a.title + '\nDraft: ' + a.edit; }).join('\n\n'),
+    htmlBody: html, inlineImages: logo_() ? {tdlogo: logo_()} : {}});
+  props.setProperty('TREND_LAST', String(Math.max.apply(null, fresh.map(function (a) { return a.t; }))));
+}
+/** Run once: starts the 2-hourly trend alert. */
+function setupTrends() {
+  guard_();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'trendAlert') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('trendAlert').timeBased().everyHours(2).create();
+  Logger.log('Trend alerts: ready');
+}
+
 function doGet(e) {
   var q = (e && e.parameter) || {};
   var msg = 'TurboDrive India';
