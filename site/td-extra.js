@@ -253,6 +253,7 @@
         '<div class="hb-s"><div class="hb-t">🎁 Your offers<small>'+(planTxt?esc(planTxt)+(p.district?' · '+esc(p.district):''):'set your plan')+'</small></div><div class="hb-c"><div class="hb-row"><div>'+(planTxt?'<b>Member offers on '+esc(planTxt)+' – coming soon</b><br>We\'re lining up dealer deals for members. Get notified first.':'<b>Tell us what you plan to buy</b><br>We\'ll bring you member-only offers.')+'</div>'+(planTxt?'<button class="hb-sm" data-int="offers">Notify me</button>':'<button class="hb-sm" id="hb-plan">Add plan</button>')+'</div></div></div>'+
         '<div class="hb-s"><div class="hb-t">📰 Picked for you<small>'+esc((p.interests||[]).slice(0,3).join(' · ')||'latest')+'</small></div><div class="hb-c" id="hb-picks"><div class="hb-row"><div>Loading…</div></div></div></div>'+
         '<div class="hb-s"><div class="hb-t">🏍️ Events</div><div class="hb-c"><div class="hb-row"><div><b>First TurboDrive Community Ride – coming soon</b><br>Biker road trips and 4x4 off-road sessions. Members get early registration.</div><button class="hb-sm" data-int="events">I\'m in</button></div></div></div>'+
+        '<div class="hb-s"><div class="hb-t">📣 Owner\'s voice</div><div class="hb-c"><div class="hb-row"><div>'+(p.shareStory==='Yes'?'<b>Thanks for sharing your experience!</b><br>Our team will contact you to feature your '+esc(p.vehicle||'vehicle')+' story.':'<b>Own a car or bike?</b><br>Share your ownership experience on TurboDrive – it may be featured on the site or the Turbodrive Auto Show.')+'</div>'+(p.shareStory==='Yes'?'':'<button class="hb-sm" id="hb-story">I\'m interested</button>')+'</div></div></div>'+
         '<div class="hb-s"><div class="hb-t">🗳️ Poll of the week<small id="hb-pv"></small></div><div class="hb-c" id="hb-poll"><div class="hb-row"><div>Loading…</div></div></div></div>'+
         '<div class="hb-s"><div class="hb-t">🎤 Ask TD</div><div class="hb-c"><div style="font-size:13px;color:#ccc;margin-bottom:8px">Send your car or bike question. The best ones get answered on the Turbodrive Auto Show.</div><textarea id="hb-q" maxlength="600" placeholder="e.g. Creta or Seltos for city + highway use?"></textarea><button class="hb-sm" id="hb-send" style="margin-top:8px">Send question</button><div id="hb-qm"></div></div></div>'+
         '<div class="hb-s"><div class="hb-t">🔖 Saved stories<small>'+saved.length+'</small></div><div class="hb-c">'+(saved.length?saved.slice(0,5).map(function(x){return '<a class="hb-st" href="'+esc(x.h)+'">'+(x.i?'<img alt="" loading="lazy" src="'+esc(x.i)+'" onerror="this.remove()">':'')+'<span>'+esc(x.t)+'</span></a>';}).join(''):'<div style="font-size:13px;color:#aaa">Tap <b>🔖 Save story</b> under any headline to read it later.</div>')+'</div></div>'+
@@ -263,6 +264,7 @@
       dlg.querySelector('.x').onclick=function(){dlg.close();};
       dlg.querySelector('#hb-edit').onclick=function(){showProfile(load()||a);};
       var hp=dlg.querySelector('#hb-plan');if(hp)hp.onclick=function(){showProfile(load()||a);};
+      var hs=dlg.querySelector('#hb-story');if(hs)hs.onclick=function(){var b=load()||a;b.p=b.p||{};b.p.shareStory='Yes';showProfile(b);var ta=dlg.querySelector('#f-story');if(ta){ta.scrollIntoView({block:'center'});ta.focus();}};
       dlg.querySelector('#hb-out').onclick=function(){store(null);paintBtn();try{google.accounts.id.disableAutoSelect();}catch(e){}dlg.close();};
       [].forEach.call(dlg.querySelectorAll('[data-int]'),function(b){var key='td-int-'+b.dataset.int;try{if(localStorage.getItem(key)){b.disabled=true;b.textContent='✓ Noted';}}catch(e){}
         b.onclick=function(){b.disabled=true;b.textContent='…';api({action:'interest',session:a.s,what:b.dataset.int}).then(function(r){b.textContent=r.ok?'✓ Noted':'Try again';b.disabled=!!r.ok;try{if(r.ok)localStorage.setItem(key,'1');}catch(e){}}).catch(function(){b.textContent='Try again';b.disabled=false;});};});
@@ -285,6 +287,8 @@
         '<div class="lb">'+T.dist+'</div><select id="f-dist"><option value="">'+T.choose+'</option>'+DIST.map(function(d){return '<option'+(p.district===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select>'+
         '<div class="lb">'+T.ints+'</div>'+chips('interests',INTS,p.interests,1)+
         '<div class="lb">'+T.veh+'</div><input type="text" id="f-veh" placeholder="'+T.vehph+'" value="'+esc(p.vehicle)+'">'+
+        '<div class="lb">Share your ownership experience on TurboDrive?</div><div style="font-size:12px;color:#999;margin-top:4px">Owners\' reviews may be featured on the website or the Turbodrive Auto Show.</div>'+chips('shareStory',['Yes','Maybe later','No'],p.shareStory)+
+        '<textarea id="f-story" maxlength="300" placeholder="e.g. Maruti Brezza, 3 years, 45,000 km – happy to share" style="margin-top:8px;width:100%;box-sizing:border-box;min-height:64px;border-radius:10px;border:1px solid #333;background:#1a1a1a;color:#eee;padding:10px;font:15px Arial,sans-serif;'+(p.shareStory==='Yes'?'':'display:none')+'">'+esc(p.storyNote||'')+'</textarea>'+
         '<div class="lb">'+T.plan+'</div>'+chips('planType',PT,p.planType)+
         '<div class="lb">'+T.model+'</div><input type="text" id="f-model" placeholder="'+T.modelph+'" value="'+esc(p.planModel)+'">'+
         '<div class="lb">'+T.when+'</div>'+chips('planWhen',PW,p.planWhen)+
@@ -294,11 +298,12 @@
         '<div class="lk"><button id="f-out">'+T.out+'</button><button class="dl" id="f-del">'+T.del+'</button></div></div>';
       dlg.querySelector('.x').onclick=function(){dlg.close();};
       [].forEach.call(dlg.querySelectorAll('.ch'),function(g){g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
-        if(g.dataset.m)b.classList.toggle('on');else{var was=b.classList.contains('on');[].forEach.call(g.children,function(c){c.classList.remove('on');});if(!was)b.classList.add('on');}});});
+        if(g.dataset.m)b.classList.toggle('on');else{var was=b.classList.contains('on');[].forEach.call(g.children,function(c){c.classList.remove('on');});if(!was)b.classList.add('on');}
+        if(g.dataset.k==='shareStory'){var ta=dlg.querySelector('#f-story');if(ta)ta.style.display=(b.classList.contains('on')&&b.dataset.v==='Yes')?'':'none';}});});
       function val(k){var g=dlg.querySelector('.ch[data-k='+k+']');var on=[].filter.call(g.children,function(c){return c.classList.contains('on');}).map(function(c){return c.dataset.v;});return g.dataset.m?on:(on[0]||'');}
       var msg=dlg.querySelector('#f-msg');
       dlg.querySelector('#f-save').onclick=function(){var b=this;b.disabled=true;msg.className='msg';msg.textContent='…';
-        var prof={name:dlg.querySelector('#f-name').value,district:dlg.querySelector('#f-dist').value,interests:val('interests'),vehicle:dlg.querySelector('#f-veh').value,planType:val('planType'),planModel:dlg.querySelector('#f-model').value,planWhen:val('planWhen'),planBudget:val('planBudget'),lang:val('lang')==='English'?'en':'ml'};
+        var prof={name:dlg.querySelector('#f-name').value,district:dlg.querySelector('#f-dist').value,interests:val('interests'),vehicle:dlg.querySelector('#f-veh').value,planType:val('planType'),planModel:dlg.querySelector('#f-model').value,planWhen:val('planWhen'),planBudget:val('planBudget'),lang:val('lang')==='English'?'en':'ml',shareStory:val('shareStory'),storyNote:(dlg.querySelector('#f-story')||{}).value||''};
         api({action:'save',session:a.s,profile:prof}).then(function(r){b.disabled=false;
           if(r.ok){a.p=r.profile;store(a);paintBtn();msg.className='msg ok';msg.textContent=T.saved;try{if(window.gtag)gtag('event','profile_save');}catch(e){}b.disabled=true;setTimeout(function(){try{dlg.close();}catch(e){}},1200);}
           else if(r.error==='session'){store(null);paintBtn();showJoin();}else msg.textContent=T.err;}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
