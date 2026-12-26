@@ -15,7 +15,9 @@ var SITE = {
 var SENDER_NAME = 'TurboDrive India';
 // Later, for news@turbodriveindia.com: add it in Gmail > Settings > Accounts > Send mail as, then switch MailApp.sendEmail to
 // the Gmail service send call with the option from: 'news@turbodriveindia.com'.
-var LOGO = 'https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/logo/wordmark-white.png';
+var LOGO_SRC = 'https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/site/follow/email-logo.png';  // embedded in each email, not linked
+var LOGO_ = null;
+function logo_() { if (!LOGO_) { try { LOGO_ = UrlFetchApp.fetch(LOGO_SRC).getBlob().setName('turbodrive.png'); } catch (e) { LOGO_ = null; } } return LOGO_; }
 
 function sheet_() {
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('SHEET_ID'), ss;
@@ -108,7 +110,7 @@ function stories_(lang, since) {
 function emailHtml_(lang, list, token, webapp) {
   var S = SITE[lang], f = S.font, top = list[0], h = '';
   h += '<div style="background:#eef0f3;padding:20px 0"><div style="max-width:600px;margin:0 auto;font-family:' + f + '">';
-  h += '<div style="background:#0b0b0b;padding:22px;text-align:center;border-radius:10px 10px 0 0"><img src="' + LOGO + '" alt="TurboDrive" height="28" style="height:28px"><div style="color:#bbb;font:12px Arial;margin-top:8px;letter-spacing:3px">DAILY CAR &amp; BIKE NEWS</div></div>';
+  h += '<div style="background:#0b0b0b;padding:22px;text-align:center;border-radius:10px 10px 0 0"><img src="cid:tdlogo" alt="TurboDrive" height="28" style="height:28px"><div style="color:#bbb;font:12px Arial;margin-top:8px;letter-spacing:3px">DAILY CAR &amp; BIKE NEWS</div></div>';
   h += '<div style="background:#fff;padding:24px 24px 8px"><p style="font-size:16px;color:#333;margin:0 0 18px">' + S.hello + '</p>';
   h += '<a href="' + top.l + '" style="text-decoration:none;color:#111;display:block">' + (top.i ? '<img src="' + top.i + '" width="552" style="width:100%;max-width:552px;border-radius:10px;display:block" alt="">' : '') +
        '<div style="color:#c8102e;font:700 11px Arial;letter-spacing:1.5px;margin:12px 0 4px;text-transform:uppercase">' + esc_(top.c) + '</div>' +
@@ -140,7 +142,7 @@ function dailyDigest() {
       if (MailApp.getRemainingDailyQuota() < 2) return;
       try {
         MailApp.sendEmail({to: r[0], subject: SITE[lang].subject + ' – ' + day, name: SENDER_NAME,
-          body: list.map(function (o) { return o.t + '\n' + o.l; }).join('\n\n'), htmlBody: emailHtml_(lang, list, r[4], webapp)});
+          body: list.map(function (o) { return o.t + '\n' + o.l; }).join('\n\n'), htmlBody: emailHtml_(lang, list, r[4], webapp), inlineImages: logo_() ? {tdlogo: logo_()} : {}});
         sh.getRange(o.row, 7).setValue(new Date());
       } catch (err) { Logger.log(r[0] + ': ' + err); }
     });
@@ -153,5 +155,5 @@ function dailyDigest() {
 function testEmail() {
   guard_();
   var me = Session.getEffectiveUser().getEmail(), list = stories_('ml', Date.now() - 7 * 864e5);
-  MailApp.sendEmail({to: me, subject: SITE.ml.subject + ' (test)', body: 'test', name: SENDER_NAME, htmlBody: emailHtml_('ml', list.slice(0, 5), 'test', ScriptApp.getService().getUrl() || '#')});
+  MailApp.sendEmail({to: me, subject: SITE.ml.subject + ' (test)', body: 'test', name: SENDER_NAME, htmlBody: emailHtml_('ml', list.slice(0, 5), 'test', ScriptApp.getService().getUrl() || '#'), inlineImages: logo_() ? {tdlogo: logo_()} : {}});
 }
