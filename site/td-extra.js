@@ -194,6 +194,7 @@
         return {h:path,t:t,i:th,sc:sc,rd:!!read[path]};}).filter(function(x){return !x.rd;});
       out.sort(function(a,b){return b.sc-a.sc;});cb(out.slice(0,4));}).catch(function(){cb([]);});}
     function showHub(a){
+      if(a&&a.p&&!a.p.joined&&!a._sync){a._sync=1;api({action:'get',session:a.s}).then(function(r){if(r.ok){var b=load()||a;b.p=r.profile;store(b);if(dlg.open&&document.getElementById('hb-poll'))showHub(b);}}).catch(function(){});}
       var p=a.p||{},first=(p.name||'').split(' ')[0]||'there',S=stats(),L=level(S.pts),pct=L.nxt?Math.round((S.pts-L.cur[0])*100/(L.nxt[0]-L.cur[0])):100;
       var css2='#td-acct{width:min(460px,96vw)}#td-acct .hb-top{margin:-22px -22px 0;padding:20px 22px 16px;background:linear-gradient(135deg,#3a0711,#121212 75%);border-bottom:1px solid #2a2a2a}'+
         '#td-acct .hb-me{display:flex;gap:12px;align-items:center}#td-acct .hb-av{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#c8102e;display:grid;place-items:center;font:700 22px Arial;color:#fff;border:2px solid #ff4d63;font-style:normal;flex:none}'+
