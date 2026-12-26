@@ -80,7 +80,7 @@ function follow_(q) {
 }
 
 /* ===================== TurboDrive Community: reader accounts ===================== */
-var GOOGLE_CLIENT_ID = '';   // OAuth web client ID from Google Cloud (TurboDrive account)
+var GOOGLE_CLIENT_ID = '897661341890-b54kge6lt76iu26t55d0slfg7cvuc9av.apps.googleusercontent.com';   // OAuth web client ID (TurboDrive Community project)
 var READERS_HEAD = ['Reader ID', 'Email', 'Name', 'Photo', 'Sign-in', 'Joined', 'Last seen', 'District', 'Interests', 'Vehicle',
                     'Plan type', 'Plan budget', 'Plan when', 'Plan model', 'Language', 'Consent', 'Session', 'Status'];
 var C = {}; READERS_HEAD.forEach(function (h, i) { C[h] = i; });
