@@ -145,7 +145,7 @@
     var fd=document.getElementById('follow-dlg');
     if(fd&&!fd.querySelector('.td-join-link')){var jl=document.createElement('a');jl.className='td-join-link';jl.textContent='⭐ Join the TurboDrive Community →';jl.addEventListener('click',function(){try{fd.close();}catch(e){}open();});(fd.querySelector('.follow-list')||fd).appendChild(jl);}
     function gis(cb){if(window.google&&google.accounts&&google.accounts.id)return cb();var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=cb;document.head.appendChild(s);}
-    function done(r,msg){if(r&&r.ok){store({s:r.session,p:r.profile});paintBtn();showProfile(load(),true);try{if(window.gtag)gtag('event','sign_up',{method:r.profile.via});}catch(e){}}else{msg.textContent=r&&r.error==='exists'?T.exists:r&&r.error==='consent'?T.needc:T.err;}}
+    function done(r,msg){if(r&&r.ok){store({s:r.session,p:r.profile});remember(load());paintBtn();showProfile(load(),true);try{if(window.gtag)gtag('event','sign_up',{method:r.profile.via});}catch(e){}}else{msg.textContent=r&&r.error==='exists'?T.exists:r&&r.error==='consent'?T.needc:T.err;}}
 
     /* ---- Invite pop-up for new visitors: after 20 s, once every 3 days, never for members/followers ---- */
     (function invite(){try{
@@ -177,7 +177,41 @@
         try{if(window.gtag)gtag('event','popup_shown');}catch(e){}
       },20000);
     }catch(e){}})();
-    function showJoin(){
+    function lastAcct(){try{return JSON.parse(localStorage.getItem('td-last')||'null');}catch(e){return null;}}
+    function remember(a){try{if(a&&a.p&&a.p.email)localStorage.setItem('td-last',JSON.stringify({e:a.p.email,n:(a.p.name||'').split(' ')[0],v:a.p.via||''}));}catch(e){}}
+    function signedIn(r){store({s:r.session,p:r.profile});remember(load());paintBtn();showHub(load());}
+    function showWelcome(L){
+      dlg.innerHTML='<div class="w"><button class="x" aria-label="Close">×</button><h3>Welcome back'+(L.n?', '+esc(L.n):'')+' 👋</h3><p class="s">Sign in again as <b style="color:#fff">'+esc(L.e)+'</b></p>'+
+        '<button class="btn" id="wb-code">Email me a sign-in code</button><div class="or">or</div><div id="td-gbtn"></div><div class="msg" id="td-msg"></div>'+
+        '<span class="td-join-link" id="wb-other">Not you? Use another account</span></div>';
+      dlg.querySelector('.x').onclick=function(){dlg.close();};
+      var msg=dlg.querySelector('#td-msg');
+      dlg.querySelector('#wb-other').onclick=function(){showJoin(true);};
+      dlg.querySelector('#wb-code').onclick=function(){sendCode(L.e,msg,this);};
+      gis(function(){try{google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,ux_mode:'popup',callback:function(res){msg.textContent='…';
+          api({action:'google',credential:res.credential,consent:false,lang:en?'en':'ml'}).then(function(r){if(r.ok)signedIn(r);else if(r.error==='consent'){showJoin(true);}else msg.textContent=T.err;}).catch(function(){msg.textContent=T.err;});}});
+        google.accounts.id.renderButton(dlg.querySelector('#td-gbtn'),{theme:'filled_black',size:'large',text:'continue_with',shape:'pill',width:Math.min(380,dlg.clientWidth-44)});}catch(e){}});
+    }
+    function sendCode(email,msg,b){if(b)b.disabled=true;msg.className='msg';msg.textContent='Sending your code…';
+      api({action:'code',email:email}).then(function(r){if(b)b.disabled=false;
+        if(r.ok)showCode(email);else if(r.error==='new'){showJoin(true);}else msg.textContent=r.error==='wait'?'Too many codes asked. Please try again in an hour.':'Please try again in a little while.';
+      }).catch(function(){if(b)b.disabled=false;msg.textContent=T.err;});}
+    function showCode(email){
+      dlg.innerHTML='<div class="w"><button class="x" aria-label="Close">×</button><h3>Check your email ✉️</h3><p class="s">We sent a 6-digit code to <b style="color:#fff">'+esc(email)+'</b>. It works for 10 minutes.</p>'+
+        '<input type="text" id="cd-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" style="letter-spacing:6px;text-align:center;font-size:22px">'+
+        '<button class="btn" id="cd-go">Sign in</button><div class="msg" id="td-msg"></div><div class="nt">Not in your inbox? Check Spam or Promotions.</div>'+
+        '<div class="lk"><button id="cd-re">Resend code</button><button id="cd-other">Use another email</button></div></div>';
+      dlg.querySelector('.x').onclick=function(){dlg.close();};
+      var inp=dlg.querySelector('#cd-in'),msg=dlg.querySelector('#td-msg'),go=dlg.querySelector('#cd-go');setTimeout(function(){inp.focus();},50);
+      function verify(){var c=inp.value.replace(/\D/g,'');if(c.length!==6){inp.focus();return;}go.disabled=true;msg.className='msg';msg.textContent='…';
+        api({action:'verify',email:email,code:c,lang:en?'en':'ml'}).then(function(r){go.disabled=false;if(r.ok){signedIn(r);return;}
+          msg.textContent=r.error==='code'?'That code isn\'t right. Please check and try again.':'This code has expired. Tap "Resend code".';}).catch(function(){go.disabled=false;msg.textContent=T.err;});}
+      go.onclick=verify;inp.oninput=function(){if(inp.value.replace(/\D/g,'').length===6)verify();};
+      dlg.querySelector('#cd-re').onclick=function(){sendCode(email,msg,this);};
+      dlg.querySelector('#cd-other').onclick=function(){showJoin(true);};
+    }
+    function showJoin(force){
+      var L=lastAcct();if(L&&L.e&&!force){showWelcome(L);return;}
       dlg.innerHTML='<div class="w"><button class="x" aria-label="Close">×</button><h3>'+T.jt+'</h3><p class="s">'+T.js+'</p><div class="pk"><b>📰</b>'+T.p1+'</div><div class="pk"><b>🎁</b>'+T.p2+'</div><div class="pk"><b>🏍️</b>'+T.p3+'</div>'+
         '<label class="ck"><input type="checkbox" id="td-cons"><span>'+T.consent+'</span></label><div id="td-gbtn"></div><div class="or">'+T.or+'</div>'+
         '<input type="email" id="td-em" placeholder="'+T.email+'" autocomplete="email"><input type="text" id="td-nm" placeholder="'+T.name+'" autocomplete="name"><input type="text" name="website" id="td-hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:1px;width:1px">'+
@@ -191,7 +225,7 @@
       dlg.querySelector('#td-jb').onclick=function(){var em=dlg.querySelector('#td-em');
         if(!cons.checked){msg.textContent=T.needc;return;}if(!em.value||!em.checkValidity()){em.focus();return;}
         var b=this;b.disabled=true;msg.textContent='…';
-        api({action:'join',email:em.value.trim(),name:dlg.querySelector('#td-nm').value,consent:true,lang:en?'en':'ml',website:dlg.querySelector('#td-hp').value}).then(function(r){b.disabled=false;done(r,msg);}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
+        api({action:'join',email:em.value.trim(),name:dlg.querySelector('#td-nm').value,consent:true,lang:en?'en':'ml',website:dlg.querySelector('#td-hp').value}).then(function(r){b.disabled=false;if(r&&r.error==='exists'){sendCode(em.value.trim(),msg,b);return;}done(r,msg);}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
     }
     function chips(name,opts,val,multi){return '<div class="ch" data-k="'+name+'"'+(multi?' data-m="1"':'')+'>'+opts.map(function(o){var on=multi?(val||[]).indexOf(o)>=0:val===o;return '<button type="button" class="'+(on?'on':'')+'" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}
     /* ---- activity kept on this device: stories read, saved, votes, questions ---- */
@@ -265,7 +299,7 @@
       dlg.querySelector('#hb-edit').onclick=function(){showProfile(load()||a);};
       var hp=dlg.querySelector('#hb-plan');if(hp)hp.onclick=function(){showProfile(load()||a);};
       var hs=dlg.querySelector('#hb-story');if(hs)hs.onclick=function(){var b=load()||a;b.p=b.p||{};b.p.shareStory='Yes';showProfile(b);var ta=dlg.querySelector('#f-story');if(ta){ta.scrollIntoView({block:'center'});ta.focus();}};
-      dlg.querySelector('#hb-out').onclick=function(){store(null);paintBtn();try{google.accounts.id.disableAutoSelect();}catch(e){}dlg.close();};
+      dlg.querySelector('#hb-out').onclick=function(){remember(load());store(null);paintBtn();try{google.accounts.id.disableAutoSelect();}catch(e){}dlg.close();};
       [].forEach.call(dlg.querySelectorAll('[data-int]'),function(b){var key='td-int-'+b.dataset.int;try{if(localStorage.getItem(key)){b.disabled=true;b.textContent='✓ Noted';}}catch(e){}
         b.onclick=function(){b.disabled=true;b.textContent='…';api({action:'interest',session:a.s,what:b.dataset.int}).then(function(r){b.textContent=r.ok?'✓ Noted':'Try again';b.disabled=!!r.ok;try{if(r.ok)localStorage.setItem(key,'1');}catch(e){}}).catch(function(){b.textContent='Try again';b.disabled=false;});};});
       picks(p,function(list){var el=dlg.querySelector('#hb-picks');if(!el)return;el.innerHTML=list.length?list.map(function(x){return '<a class="hb-st" href="'+esc(x.h)+'">'+(x.i?'<img alt="" loading="lazy" src="'+esc(x.i)+'" onerror="this.remove()">':'')+'<span>'+esc(x.t)+'</span></a>';}).join(''):'<div style="font-size:13px;color:#aaa">You\'re all caught up! 🎉</div>';});
@@ -313,9 +347,9 @@
         api({action:'save',session:a.s,profile:prof}).then(function(r){b.disabled=false;
           if(r.ok){a.p=r.profile;store(a);paintBtn();msg.className='msg ok';msg.textContent=T.saved;try{if(window.gtag)gtag('event','profile_save');}catch(e){}b.disabled=true;setTimeout(function(){try{dlg.close();}catch(e){}},1200);}
           else if(r.error==='session'){store(null);paintBtn();showJoin();}else msg.textContent=T.err;}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
-      dlg.querySelector('#f-out').onclick=function(){store(null);paintBtn();try{google.accounts.id.disableAutoSelect();}catch(e){}dlg.close();};
+      dlg.querySelector('#f-out').onclick=function(){remember(load());store(null);paintBtn();try{google.accounts.id.disableAutoSelect();}catch(e){}dlg.close();};
       var arm=false;dlg.querySelector('#f-del').onclick=function(){var b=this;if(!arm){arm=true;b.textContent=T.del2;return;}
-        b.disabled=true;api({action:'delete',session:a.s}).then(function(r){store(null);paintBtn();dlg.innerHTML='<div class="w"><h3>'+T.deleted+'</h3><button class="btn" id="f-cl">OK</button></div>';dlg.querySelector('#f-cl').onclick=function(){dlg.close();};}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
+        b.disabled=true;api({action:'delete',session:a.s}).then(function(r){store(null);try{localStorage.removeItem('td-last');}catch(e){}paintBtn();dlg.innerHTML='<div class="w"><h3>'+T.deleted+'</h3><button class="btn" id="f-cl">OK</button></div>';dlg.querySelector('#f-cl').onclick=function(){dlg.close();};}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
     }
     /* ===== Ask TurboDrive: public Q&A page, menu link, story box ===== */
     (function(){try{

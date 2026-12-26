@@ -95,6 +95,8 @@ function doPost(e) {
     switch (q.action) {
       case 'google': return json_(signInGoogle_(q));
       case 'join': return json_(joinEmail_(q));
+      case 'code': return json_(sendCode_(q));
+      case 'verify': return json_(verifyCode_(q));
       case 'get': return json_(withSession_(q, function (row) { return {ok: true, profile: profile_(row)}; }));
       case 'save': return json_(saveProfile_(q));
       case 'delete': return json_(deleteReader_(q));
@@ -164,7 +166,7 @@ function signInGoogle_(q) {
   var t = JSON.parse(res.getContentText());
   var issOk = t.iss === 'accounts.google.com' || t.iss === 'https://accounts.google.com';
   if (t.aud !== GOOGLE_CLIENT_ID || !issOk || String(t.email_verified) !== 'true' || Number(t.exp) * 1000 < Date.now()) return {ok: false, error: 'token'};
-  if (q.consent !== true && q.consent !== 'true') return {ok: false, error: 'consent'};
+  if (q.consent !== true && q.consent !== 'true' && find_(readers_(), C['Email'], String(t.email).toLowerCase()) < 0) return {ok: false, error: 'consent'};
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try { return upsert_(String(t.email).toLowerCase(), clean_(t.name, 60), clean_(t.picture, 300), 'google', q.lang === 'en' ? 'en' : 'ml'); }
   finally { lock.releaseLock(); }
@@ -180,6 +182,36 @@ function joinEmail_(q) {
     return upsert_(email, clean_(q.name, 60), '', 'email', q.lang === 'en' ? 'en' : 'ml');
   } finally { lock.releaseLock(); }
 }
+/* ---------- Sign back in with a 6-digit email code (existing members) ---------- */
+function sendCode_(q) {
+  var email = String(q.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email) || email.length > 120) return {ok: false, error: 'email'};
+  if (find_(readers_(), C['Email'], email) < 0) return {ok: false, error: 'new'};
+  var cache = CacheService.getScriptCache(), nk = 'otpn:' + email, n = Number(cache.get(nk) || 0);
+  if (n >= 3) return {ok: false, error: 'wait'};                       // max 3 codes an hour
+  if (MailApp.getRemainingDailyQuota() < 2) return {ok: false, error: 'busy'};
+  var code = String(Math.floor(100000 + Math.random() * 900000));
+  cache.put('otp:' + email, code, 600); cache.put('otpt:' + email, '0', 600); cache.put(nk, String(n + 1), 3600);
+  var html = '<div style="background:#eef0f3;padding:20px 0"><div style="max-width:520px;margin:0 auto;font-family:Arial,sans-serif">' +
+    '<div style="background:#0b0b0b;padding:18px;text-align:center;border-radius:10px 10px 0 0"><img src="cid:tdlogo" alt="TurboDrive" height="24" style="height:24px"></div>' +
+    '<div style="background:#fff;padding:24px;text-align:center"><p style="font-size:15px;color:#333;margin:0 0 14px">Your TurboDrive sign-in code is</p>' +
+    '<div style="font:700 34px/1 Arial;letter-spacing:8px;color:#111;background:#f4f4f4;border-radius:10px;padding:16px 0">' + code + '</div>' +
+    '<p style="font-size:13px;color:#777;margin:16px 0 0">It works for 10 minutes. If you didn\'t ask for it, you can ignore this email.</p></div>' +
+    '<div style="background:#111;color:#999;font-size:12px;text-align:center;padding:14px;border-radius:0 0 10px 10px">TurboDrive India</div></div></div>';
+  MailApp.sendEmail({to: email, subject: 'Your TurboDrive sign-in code: ' + code, name: SENDER_NAME,
+    body: 'Your TurboDrive sign-in code is ' + code + '. It works for 10 minutes.', htmlBody: html, inlineImages: logo_() ? {tdlogo: logo_()} : {}});
+  return {ok: true};
+}
+function verifyCode_(q) {
+  var email = String(q.email || '').trim().toLowerCase(), code = String(q.code || '').replace(/\D/g, '');
+  var cache = CacheService.getScriptCache(), saved = cache.get('otp:' + email), tries = Number(cache.get('otpt:' + email) || 0);
+  if (!saved || tries >= 5) { cache.remove('otp:' + email); return {ok: false, error: 'expired'}; }
+  if (code !== saved) { cache.put('otpt:' + email, String(tries + 1), 600); return {ok: false, error: 'code'}; }
+  cache.remove('otp:' + email);
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { return upsert_(email, '', '', 'email', q.lang === 'en' ? 'en' : 'ml'); } finally { lock.releaseLock(); }
+}
+
 function withSession_(q, fn) {
   var s = String(q.session || ''); if (s.length < 30) return {ok: false, error: 'session'};
   var sh = readers_(), row = find_(sh, C['Session'], s);
