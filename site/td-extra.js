@@ -205,7 +205,7 @@
       return {A:A,stories:stories,streak:streak,week:week,pts:pts};}
     var LV=[[0,'Rookie','🔰'],[300,'Enthusiast','🏁'],[1000,'Petrolhead','🔥'],[2500,'Legend','🏆']];
     function level(pts){var cur=LV[0],nxt=null;for(var k=0;k<LV.length;k++){if(pts>=LV[k][0]){cur=LV[k];nxt=LV[k+1]||null;}}return {cur:cur,nxt:nxt};}
-    (function track(){try{var body=document.querySelector('.post-body');if(!body)return;var A=act();A.read=A.read||{};var k=dkey(),path=location.pathname;
+    (function track(){try{var body=document.querySelector('.post-body');if(!body||/^\/p\//.test(location.pathname))return;var A=act();A.read=A.read||{};var k=dkey(),path=location.pathname;
       A.read[k]=A.read[k]||[];if(A.read[k].indexOf(path)<0)A.read[k].push(path);
       var ks=Object.keys(A.read).sort(function(a,b){return new Date(b)-new Date(a);});ks.slice(60).forEach(function(x){delete A.read[x];});actSave(A);
       var h=document.querySelector('article.post-wrap h1, h1.post-title, .post-wrap h1');if(!h||document.getElementById('td-save'))return;
