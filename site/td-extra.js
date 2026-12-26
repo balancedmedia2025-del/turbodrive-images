@@ -9,7 +9,7 @@
   /* ===== "Also read" box in the middle of every story (both sites) ===== */
   (function(){try{
     if(!/turbodriveindia\.com$/.test(location.hostname))return;
-    var body=document.querySelector('.post-body');if(!body||document.getElementById('td-also'))return;
+    var body=document.querySelector('.post-body');if(!body||/^\/p\//.test(location.pathname)||document.getElementById('td-also'))return;
     var ps=[].slice.call(body.children).filter(function(e){return e.tagName==='P'&&e.textContent.trim().length>60;});
     if(ps.length<4)return;
     var en=/^en\./.test(location.hostname);
