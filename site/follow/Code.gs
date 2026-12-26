@@ -102,6 +102,7 @@ function doPost(e) {
       case 'vote': return json_(vote_(q));
       case 'ask': return json_(ask_(q));
       case 'interest': return json_(interest_(q));
+      case 'myqs': return json_(myQuestions_(q));
       default: return follow_(q);
     }
   } catch (err) { Logger.log(err); return json_({ok: false, error: 'server'}); }
@@ -258,10 +259,10 @@ function vote_(q) {
 function ask_(q) {
   return withSession_(q, function (r) {
     var text = clean_(q.question, 600); if (text.length < 5) return {ok: false, error: 'short'};
-    var sh = tab_('Ask Kevin', ['Time', 'Reader ID', 'Name', 'Email', 'District', 'Question', 'Answered?']);
+    var sh = askTab_();
     var mineToday = sh.getDataRange().getValues().slice(1).filter(function (x) { return String(x[1]) === String(r[C['Reader ID']]) && (Date.now() - new Date(x[0]).getTime()) < 864e5; }).length;
     if (mineToday >= 3) return {ok: false, error: 'limit'};
-    sh.appendRow([new Date(), r[C['Reader ID']], r[C['Name']], r[C['Email']], r[C['District']], text, '']);
+    sh.appendRow([new Date(), r[C['Reader ID']], r[C['Name']], r[C['Email']], r[C['District']], text, '', '', '']);
     return {ok: true};
   });
 }
@@ -273,6 +274,63 @@ function interest_(q) {
     if (!dup) sh.appendRow([new Date(), r[C['Reader ID']], r[C['Name']], r[C['Email']], r[C['District']], what, r[C['Plan model']]]);
     return {ok: true};
   });
+}
+
+/* ---------- Ask TurboDrive: answers ---------- */
+var ASK_HEAD = ['Time', 'Reader ID', 'Name', 'Email', 'District', 'Question', 'Answer (type here)', 'Answer sent', 'Show on website (yes/no)'];
+function askTab_() {
+  var ss = sheet_().getParent(), sh = ss.getSheetByName('Ask TurboDrive');
+  if (!sh) { var old = ss.getSheetByName('Ask Kevin'); if (old) { old.setName('Ask TurboDrive'); sh = old; } }
+  if (!sh) { sh = ss.insertSheet('Ask TurboDrive'); sh.appendRow(ASK_HEAD); sh.setFrozenRows(1); }
+  var h = sh.getRange(1, 1, 1, ASK_HEAD.length).getValues()[0];
+  if (h.join('|') !== ASK_HEAD.join('|')) { sh.getRange(1, 1, 1, ASK_HEAD.length).setValues([ASK_HEAD]); sh.getRange(1, 1, 1, ASK_HEAD.length).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function myQuestions_(q) {
+  return withSession_(q, function (r) {
+    var id = String(r[C['Reader ID']]), out = [];
+    askTab_().getDataRange().getValues().slice(1).forEach(function (x) {
+      if (String(x[1]) !== id) return;
+      out.push({t: Utilities.formatDate(new Date(x[0]), 'Asia/Kolkata', 'd MMM'), q: String(x[5]), a: String(x[6] || '')});
+    });
+    return {ok: true, questions: out.reverse().slice(0, 10)};
+  });
+}
+function answerHtml_(name, question, answer) {
+  var isLink = /^https?:\/\/\S+$/.test(answer.trim());
+  var ans = isLink ? 'Your question was answered on video. <a href="' + esc_(answer.trim()) + '" style="color:#c8102e;font-weight:700">Watch it here →</a>'
+                   : esc_(answer).replace(/\n/g, '<br>');
+  return '<div style="background:#eef0f3;padding:20px 0"><div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif">' +
+    '<div style="background:#0b0b0b;padding:20px;text-align:center;border-radius:10px 10px 0 0"><img src="cid:tdlogo" alt="TurboDrive" height="26" style="height:26px"><div style="color:#bbb;font:12px Arial;margin-top:8px;letter-spacing:3px">ASK TURBODRIVE</div></div>' +
+    '<div style="background:#fff;padding:24px"><p style="font-size:16px;color:#333;margin:0 0 16px">Hi ' + esc_((name || '').split(' ')[0] || 'there') + ', TurboDrive answered your question 🎤</p>' +
+    '<div style="background:#f6f6f6;border-left:4px solid #999;padding:12px 14px;border-radius:6px;color:#555;font-size:14px;margin-bottom:14px"><b>You asked:</b><br>' + esc_(question) + '</div>' +
+    '<div style="background:#fff3f5;border-left:4px solid #c8102e;padding:12px 14px;border-radius:6px;color:#222;font-size:15px;line-height:1.6"><b>TurboDrive:</b><br>' + ans + '</div>' +
+    '<div style="text-align:center;margin:22px 0 4px"><a href="https://www.turbodriveindia.com/" style="background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:8px;display:inline-block">Ask another question</a></div></div>' +
+    '<div style="background:#111;color:#999;font-size:12px;line-height:1.8;text-align:center;padding:16px;border-radius:0 0 10px 10px">TurboDrive India · Kerala\'s car &amp; bike community<br>You received this because you asked a question on TurboDrive.</div></div></div>';
+}
+/** Runs every 10 minutes: emails answers typed in the "Answer (type here)" column. */
+function sendAnswers() {
+  guard_();
+  var sh = askTab_(), rows = sh.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    var x = rows[i], email = String(x[3] || ''), answer = String(x[6] || '').trim();
+    if (!answer || x[7] || !/@/.test(email)) continue;
+    if (MailApp.getRemainingDailyQuota() < 2) break;
+    try {
+      MailApp.sendEmail({to: email, subject: '🎤 TurboDrive answered your question', name: SENDER_NAME,
+        body: 'You asked: ' + x[5] + '\n\nTurboDrive: ' + answer + '\n\nhttps://www.turbodriveindia.com/',
+        htmlBody: answerHtml_(x[2], String(x[5]), answer), inlineImages: logo_() ? {tdlogo: logo_()} : {}});
+      sh.getRange(i + 1, 8).setValue(new Date());
+    } catch (err) { Logger.log(email + ': ' + err); }
+  }
+}
+/** Run once: renames the tab, sets headers and starts the 10-minute answer check. */
+function setupAnswers() {
+  guard_(); askTab_();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendAnswers') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sendAnswers').timeBased().everyMinutes(10).create();
+  sendAnswers();
+  Logger.log('Answers: ready');
 }
 
 function doGet(e) {
