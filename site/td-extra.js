@@ -503,7 +503,7 @@
   var st=document.createElement('style');st.textContent='#td-bikeguide{display:flex;gap:12px;align-items:center;margin:22px 0;padding:14px 16px;border-radius:14px;background:#141414;border:1px solid #2a2a2a;color:#eee!important;text-decoration:none!important;font-family:Poppins,Arial,sans-serif}#td-bikeguide b{display:block;color:#fff;font-size:16px;line-height:1.35}#td-bikeguide small{display:block;color:#aaa;font-size:13px;margin-top:2px}#td-bikeguide i{font-style:normal;font-size:26px;flex:none}#td-bikeguide em{font-style:normal;color:#ff6b7d;font-weight:700;margin-left:auto;flex:none}';
   document.head.appendChild(st);
   var a=document.createElement('a');a.id='td-bikeguide';a.className='notranslate';a.href=G;
-  a.innerHTML='<i>🏍️</i><span><b>Buying a bike? Best Bikes Under ₹2.5 Lakh</b><small>9 bikes compared with Kerala on-road prices</small></span><em>→</em>';
+  a.innerHTML='<i>🏍️</i><span><b>Buying a bike? Best Bikes Under ₹2.5 Lakh</b><small>8 bikes compared with Kerala on-road prices</small></span><em>→</em>';
   var put=function(){body.parentNode.insertBefore(a,body.nextSibling);};
   if(location.hostname==='www.turbodriveindia.com'){fetch(G,{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok)put();}).catch(function(){});}
 }catch(e){}})();
