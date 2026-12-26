@@ -98,6 +98,10 @@ function doPost(e) {
       case 'get': return json_(withSession_(q, function (row) { return {ok: true, profile: profile_(row)}; }));
       case 'save': return json_(saveProfile_(q));
       case 'delete': return json_(deleteReader_(q));
+      case 'poll': return json_(poll_(q));
+      case 'vote': return json_(vote_(q));
+      case 'ask': return json_(ask_(q));
+      case 'interest': return json_(interest_(q));
       default: return follow_(q);
     }
   } catch (err) { Logger.log(err); return json_({ok: false, error: 'server'}); }
@@ -117,7 +121,7 @@ function profile_(r) {
   return {id: r[C['Reader ID']], email: r[C['Email']], name: r[C['Name']], photo: r[C['Photo']], via: r[C['Sign-in']],
     district: r[C['District']], interests: String(r[C['Interests']] || '').split(', ').filter(String), vehicle: r[C['Vehicle']],
     planType: r[C['Plan type']], planBudget: r[C['Plan budget']], planWhen: r[C['Plan when']], planModel: r[C['Plan model']],
-    lang: r[C['Language']] || 'ml'};
+    lang: r[C['Language']] || 'ml', joined: r[C['Joined']] ? Utilities.formatDate(new Date(r[C['Joined']]), 'Asia/Kolkata', 'MMM yyyy') : ''};
 }
 function find_(sh, col, val) {
   if (!val) return -1;
@@ -203,6 +207,67 @@ function deleteReader_(q) {
     var email = r[C['Email']]; sh.deleteRow(row);
     var f = sheet_(), fr = find_(f, 0, email); if (fr > 0) f.getRange(fr, 4).setValue('unsubscribed');
     return {ok: true, deleted: true};
+  });
+}
+
+/* ---------- My TurboDrive hub: poll, Ask Kevin, event interest ---------- */
+function tab_(name, head) {
+  var ss = sheet_().getParent(), sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); }
+  return sh;
+}
+function polls_() {
+  var sh = tab_('Polls', ['Poll ID', 'Question', 'Options (comma separated)', 'Active (yes/no)', 'Created']);
+  if (sh.getLastRow() < 2) sh.appendRow(['P1', 'Best SUV under ₹15 lakh?', 'Hyundai Creta, Kia Seltos, Maruti Grand Vitara, Tata Curvv, Mahindra XUV 3XO', 'yes', new Date()]);
+  return sh;
+}
+function activePoll_() {
+  var rows = polls_().getDataRange().getValues().slice(1);
+  for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i][3]).toLowerCase() === 'yes')
+    return {id: String(rows[i][0]), q: String(rows[i][1]), opts: String(rows[i][2]).split(',').map(function (x) { return x.trim(); }).filter(String)};
+  return null;
+}
+function votes_() { return tab_('Votes', ['Poll ID', 'Reader ID', 'Option', 'Time']); }
+function pollResult_(p, readerId) {
+  var counts = p.opts.map(function () { return 0; }), mine = '', total = 0;
+  votes_().getDataRange().getValues().slice(1).forEach(function (r) {
+    if (String(r[0]) !== p.id) return; var k = p.opts.indexOf(String(r[2])); if (k < 0) return;
+    counts[k]++; total++; if (String(r[1]) === String(readerId)) mine = String(r[2]);
+  });
+  return {ok: true, poll: {id: p.id, q: p.q, opts: p.opts, counts: counts, total: total, mine: mine}};
+}
+function poll_(q) {
+  return withSession_(q, function (r) { var p = activePoll_(); if (!p) return {ok: true, poll: null}; return pollResult_(p, r[C['Reader ID']]); });
+}
+function vote_(q) {
+  return withSession_(q, function (r) {
+    var p = activePoll_(); if (!p || String(q.poll) !== p.id || p.opts.indexOf(String(q.option)) < 0) return {ok: false, error: 'poll'};
+    var lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try {
+      var sh = votes_(), rows = sh.getDataRange().getValues();
+      for (var i = 1; i < rows.length; i++) if (String(rows[i][0]) === p.id && String(rows[i][1]) === String(r[C['Reader ID']])) return pollResult_(p, r[C['Reader ID']]);
+      sh.appendRow([p.id, r[C['Reader ID']], String(q.option), new Date()]);
+    } finally { lock.releaseLock(); }
+    return pollResult_(p, r[C['Reader ID']]);
+  });
+}
+function ask_(q) {
+  return withSession_(q, function (r) {
+    var text = clean_(q.question, 600); if (text.length < 5) return {ok: false, error: 'short'};
+    var sh = tab_('Ask Kevin', ['Time', 'Reader ID', 'Name', 'Email', 'District', 'Question', 'Answered?']);
+    var mineToday = sh.getDataRange().getValues().slice(1).filter(function (x) { return String(x[1]) === String(r[C['Reader ID']]) && (Date.now() - new Date(x[0]).getTime()) < 864e5; }).length;
+    if (mineToday >= 3) return {ok: false, error: 'limit'};
+    sh.appendRow([new Date(), r[C['Reader ID']], r[C['Name']], r[C['Email']], r[C['District']], text, '']);
+    return {ok: true};
+  });
+}
+function interest_(q) {
+  return withSession_(q, function (r) {
+    var what = ['events', 'offers'].indexOf(q.what) >= 0 ? q.what : 'events';
+    var sh = tab_('Interest', ['Time', 'Reader ID', 'Name', 'Email', 'District', 'Interested in', 'Plan model']);
+    var dup = sh.getDataRange().getValues().slice(1).some(function (x) { return String(x[1]) === String(r[C['Reader ID']]) && x[5] === what; });
+    if (!dup) sh.appendRow([new Date(), r[C['Reader ID']], r[C['Name']], r[C['Email']], r[C['District']], what, r[C['Plan model']]]);
+    return {ok: true};
   });
 }
 
