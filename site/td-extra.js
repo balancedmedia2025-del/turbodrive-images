@@ -50,7 +50,7 @@
 
   /* ===== Follow pop-up: hide options that are not connected yet, add working ones ===== */
   (function(){try{
-    var FOLLOW_URL='';   // the TurboDrive follow program's web-app link (.../exec) goes here
+    var FOLLOW_URL='https://script.google.com/macros/s/AKfycbwLJhEgOSijeiJdlxhyNe6iPyR_vuT7Ep9vyqfhlcK27bgUepk4IlxQ3y3y1VWrrJnu5A/exec';   // the TurboDrive follow program's web-app link (.../exec) goes here
     var d=document.getElementById('follow-dlg');if(!d)return;
     var en=/^en\./.test(location.hostname);
     var f=d.querySelector('#follow-form'),sub=d.querySelector('.dlg-head p');
@@ -89,7 +89,7 @@
       list.insertBefore(a,list.querySelector('.follow-opt'));
     }
     var bar=document.querySelector('#follow-bar .msg small');
-    if(bar&&!FOLLOW_URL)bar.textContent=en?'Follow TurboDrive on Instagram':'Instagram-ൽ TurboDrive ഫോളോ ചെയ്യൂ';
+    if(bar)bar.textContent=FOLLOW_URL?(en?'Get the day\'s new stories by email every evening':'ദിവസവും വൈകിട്ട് പുതിയ വാർത്തകൾ ഇമെയിലിൽ'):(en?'Follow TurboDrive on Instagram':'Instagram-ൽ TurboDrive ഫോളോ ചെയ്യൂ');
   }catch(e){}})();
 
   /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 1 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */
