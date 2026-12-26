@@ -255,7 +255,7 @@
         '<div class="hb-s"><div class="hb-t">🏍️ Events</div><div class="hb-c"><div class="hb-row"><div><b>First TurboDrive Community Ride – coming soon</b><br>Biker road trips and 4x4 off-road sessions. Members get early registration.</div><button class="hb-sm" data-int="events">I\'m in</button></div></div></div>'+
         '<div class="hb-s"><div class="hb-t">📣 Owner\'s voice</div><div class="hb-c"><div class="hb-row"><div>'+(p.shareStory==='Yes'?'<b>Thanks for sharing your experience!</b><br>Our team will contact you to feature your '+esc(p.vehicle||'vehicle')+' story.':'<b>Own a car or bike?</b><br>Share your ownership experience on TurboDrive – it may be featured on the site or the Turbodrive Auto Show.')+'</div>'+(p.shareStory==='Yes'?'':'<button class="hb-sm" id="hb-story">I\'m interested</button>')+'</div></div></div>'+
         '<div class="hb-s"><div class="hb-t">🗳️ Poll of the week<small id="hb-pv"></small></div><div class="hb-c" id="hb-poll"><div class="hb-row"><div>Loading…</div></div></div></div>'+
-        '<div class="hb-s"><div class="hb-t">🎤 Ask TurboDrive</div><div class="hb-c"><div style="font-size:13px;color:#ccc;margin-bottom:8px">Send your car or bike question. TurboDrive will reply by email and here in your member space.</div><textarea id="hb-q" maxlength="600" placeholder="e.g. Creta or Seltos for city + highway use?"></textarea><button class="hb-sm" id="hb-send" style="margin-top:8px">Send question</button><div id="hb-qm"></div><div id="hb-myqs"></div></div></div>'+
+        '<div class="hb-s"><div class="hb-t">🎤 Ask TurboDrive</div><div class="hb-c"><div style="font-size:13px;color:#ccc;margin-bottom:8px">Send your car or bike question. TurboDrive will reply by email and here in your member space.</div><textarea id="hb-q" maxlength="600" placeholder="e.g. Creta or Seltos for city + highway use?"></textarea><button class="hb-sm" id="hb-send" style="margin-top:8px">Send question</button><div id="hb-qm"></div><div style="font-size:11px;color:#888;margin-top:6px">If we feature your question on the Ask TurboDrive page, only your first name and district are shown.</div><div id="hb-myqs"></div><a href="https://www.turbodriveindia.com/p/ask-turbodrive.html" style="display:inline-block;margin-top:10px;color:#ff6b7d;font-size:13px;font-weight:600">See all answers on Ask TurboDrive →</a></div></div>'+
         '<div class="hb-s"><div class="hb-t">🔖 Saved stories<small>'+saved.length+'</small></div><div class="hb-c">'+(saved.length?saved.slice(0,5).map(function(x){return '<a class="hb-st" href="'+esc(x.h)+'">'+(x.i?'<img alt="" loading="lazy" src="'+esc(x.i)+'" onerror="this.remove()">':'')+'<span>'+esc(x.t)+'</span></a>';}).join(''):'<div style="font-size:13px;color:#aaa">Tap <b>🔖 Save story</b> under any headline to read it later.</div>')+'</div></div>'+
         '<div class="hb-s"><div class="hb-t">🏅 Your badges<small>'+badges.filter(function(b){return b[2];}).length+' / '+badges.length+'</small></div><div class="hb-bd">'+badges.map(function(b){return '<div class="'+(b[2]?'':'off')+'"><b>'+b[0]+'</b>'+b[1]+'</div>';}).join('')+'</div></div>'+
         '<div class="hb-s"><div class="hb-c"><div class="hb-row"><div><b>Invite friends 🎉</b><br>Grow Kerala\'s car & bike community</div><a class="hb-sm g" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="'+invite+'">Share on WhatsApp</a></div></div></div>'+
@@ -281,6 +281,7 @@
           return '<div style="border-top:1px solid #222;padding:9px 0"><div style="font-size:13px;color:#ddd">❓ '+esc(x.q)+' <span style="color:#777;font-size:11px">· '+esc(x.t)+'</span></div>'+
             (x.a?'<div style="margin-top:6px;padding:8px 10px;border-left:3px solid #c8102e;background:rgba(200,16,46,.08);border-radius:6px;font-size:13px;color:#eee;line-height:1.5"><b style="color:#ff6b7d">TurboDrive:</b> '+esc(x.a)+'</div>':'<div style="margin-top:4px;font-size:12px;color:#888">⏳ Waiting for an answer</div>')+'</div>';}).join('');}).catch(function(){});}
       drawQs();
+      try{var pq=sessionStorage.getItem('td-pq');if(pq&&!document.getElementById('td-qa')){dlg.querySelector('#hb-q').value=pq;sessionStorage.removeItem('td-pq');}}catch(e){}
       dlg.querySelector('#hb-send').onclick=function(){var t=dlg.querySelector('#hb-q'),m=dlg.querySelector('#hb-qm'),b=this;if(t.value.trim().length<5){t.focus();return;}b.disabled=true;
         api({action:'ask',session:a.s,question:t.value.trim()}).then(function(r){b.disabled=false;m.className='hb-ok';if(r.ok){m.textContent='✅ Sent! You\'ll get the answer by email and here.';t.value='';drawQs();var B=act();B.asked=(B.asked||0)+1;actSave(B);}else{m.style.color='#ff8a98';m.textContent=r.error==='limit'?'You can send 3 questions a day.':'Please try again.';}}).catch(function(){b.disabled=false;m.textContent='Please try again.';});};
     }
@@ -316,6 +317,82 @@
       var arm=false;dlg.querySelector('#f-del').onclick=function(){var b=this;if(!arm){arm=true;b.textContent=T.del2;return;}
         b.disabled=true;api({action:'delete',session:a.s}).then(function(r){store(null);paintBtn();dlg.innerHTML='<div class="w"><h3>'+T.deleted+'</h3><button class="btn" id="f-cl">OK</button></div>';dlg.querySelector('#f-cl').onclick=function(){dlg.close();};}).catch(function(){b.disabled=false;msg.textContent=T.err;});};
     }
+    /* ===== Ask TurboDrive: public Q&A page, menu link, story box ===== */
+    (function(){try{
+      var QA='https://www.turbodriveindia.com/p/ask-turbodrive.html';
+      function cats(s){s=' '+String(s).toLowerCase()+' ';var c=[];
+        if(/\b(ev|evs|electric|charg|battery|range)\b|charg/.test(s))c.push('EV');
+        if(/bike|scooter|royal enfield|himalayan|classic 350|ktm|pulsar|activa|jupiter|duke|\bcc\b|motorcycle|yamaha|r15|apache/.test(s))c.push('Bikes');
+        if(/servic|maintenance|engine oil|tyre|tire|warranty|insurance|mileage|brake|clutch|battery/.test(s))c.push('Service');
+        if(/\bbuy|\bor\b| vs |versus|which|budget|lakh|best|worth|should i|recommend|upcoming|launch/.test(s))c.push('Buying advice');
+        if(c.indexOf('Bikes')<0)c.unshift('Cars');return c;}
+      function qaData(fresh,cb){if(!fresh){try{var c=JSON.parse(localStorage.getItem('td-qa')||'null');if(c&&Date.now()-c.ts<6e5){cb(c.r);return;}}catch(e){}}
+        api({action:'qa'}).then(function(r){if(r&&r.ok){try{localStorage.setItem('td-qa',JSON.stringify({ts:Date.now(),r:r}));}catch(e){}cb(r);}else cb(null);}).catch(function(){cb(null);});}
+      var qcss=document.createElement('style');
+      qcss.textContent='#td-qa{color:#eee;font-family:Poppins,Arial,sans-serif;max-width:760px;margin:0 auto}#td-qa *{box-sizing:border-box}'+
+        '#td-qa .qh{padding:22px 18px 18px;border-radius:16px;background:linear-gradient(135deg,#3a0711,#111 75%);border:1px solid #2a2a2a}#td-qa .qh h2{font:800 26px/1.25 Poppins,Arial,sans-serif;margin:0;color:#fff}#td-qa .qh p{color:#bbb;font-size:14px;margin:8px 0 14px;line-height:1.55}'+
+        '#td-qa .qa-ask{display:flex;gap:8px;align-items:stretch}#td-qa textarea{flex:1;min-height:48px;max-height:160px;resize:vertical;border-radius:11px;border:1px solid #333;background:#151515;color:#eee;padding:12px;font:15px Arial,sans-serif}#td-qa .qa-go{border:0;border-radius:11px;background:#c8102e;color:#fff;font:700 15px Poppins,Arial,sans-serif;padding:0 18px;cursor:pointer;min-height:48px}#td-qa .qa-go:disabled{opacity:.6}'+
+        '#td-qa .qa-note{font-size:12px;color:#999;margin-top:8px;line-height:1.5}#td-qa .qa-msg{font-size:13px;margin-top:8px;min-height:18px;color:#7ddc9a}#td-qa .qa-st{display:flex;gap:18px;color:#aaa;font-size:13px;margin-top:10px}#td-qa .qa-st b{color:#fff}'+
+        '#td-qa .qa-ch{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 6px}#td-qa .qa-ch button{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid #333;background:none;color:#ddd;font-size:13px;cursor:pointer}#td-qa .qa-ch button.on{background:#fff;color:#111;border-color:#fff;font-weight:700}'+
+        '#td-qa .qa-c{margin:12px 0;background:#151515;border:1px solid #242424;border-radius:14px;padding:16px;scroll-margin-top:90px}#td-qa .qa-c.hl{border-color:#c8102e}#td-qa .qa-k{font:700 10px Arial;letter-spacing:1px;color:#ff6b7d;text-transform:uppercase}#td-qa .qa-q{font:700 17px/1.4 Poppins,Arial,sans-serif;color:#fff;margin-top:6px}#td-qa .qa-w{color:#888;font-size:12px;margin-top:4px}'+
+        '#td-qa .qa-a{margin-top:12px;padding:12px 14px;border-left:3px solid #c8102e;background:rgba(200,16,46,.08);border-radius:8px;font-size:15px;line-height:1.65;color:#ddd;white-space:pre-line}#td-qa .qa-a b{color:#ff6b7d}'+
+        '#td-qa .qa-f{display:flex;justify-content:space-between;align-items:center;margin-top:12px}#td-qa .qa-f button,#td-qa .qa-f a{background:none;border:0;color:#ff6b7d;font-size:13px;cursor:pointer;text-decoration:none;padding:6px 0}#td-qa .qa-f button:disabled{color:#888;cursor:default}'+
+        '#td-qa .qa-more{display:block;margin:14px auto;border:1px solid #3a3a3a;background:none;color:#eee;border-radius:11px;padding:12px 22px;cursor:pointer;font:600 14px Arial}#td-qa .qa-e{color:#aaa;text-align:center;padding:30px 10px;font-size:14px}'+
+        '.td-qa-box{margin:26px 0;padding:16px;border-radius:14px;background:linear-gradient(135deg,#2a060d,#121212 70%);border:1px solid #2a2a2a;color:#eee;font-family:Poppins,Arial,sans-serif}.td-qa-box .t{font:800 18px Poppins,Arial,sans-serif;color:#fff}.td-qa-box .s{font-size:13px;color:#bbb;margin:4px 0 10px}.td-qa-box .one{font-size:14px;line-height:1.55;color:#ddd;border-left:3px solid #c8102e;padding:8px 12px;background:rgba(200,16,46,.08);border-radius:6px;margin-bottom:12px}.td-qa-box .one b{color:#fff}.td-qa-box a.go{display:inline-block;background:#c8102e;color:#fff!important;text-decoration:none!important;font-weight:700;padding:10px 16px;border-radius:10px;font-size:14px}';
+      document.head.appendChild(qcss);
+
+      /* menu link */
+      (function(){var u=document.querySelector('nav.nav ul.menu');if(!u||u.querySelector('.td-qa-li'))return;var li=document.createElement('li');li.className='td-qa-li';
+        li.innerHTML='<a class="menu-link" href="'+QA+'">Ask TurboDrive</a>';
+        var ev=[].filter.call(u.children,function(x){var a=x.firstElementChild;return a&&a.tagName==='A'&&/events|ഇവന്റ്/i.test(a.textContent);})[0];
+        u.insertBefore(li,ev?ev.nextSibling:(u.querySelector('li.right')||null));})();
+
+      var root=document.getElementById('td-qa');
+      if(root){
+        var ALL=[],cat='All',shown=10,liked={};try{liked=JSON.parse(localStorage.getItem('td-liked')||'{}');}catch(e){}
+        root.className='notranslate';
+        root.innerHTML='<div class="qh"><h2>🎤 Ask TurboDrive</h2><p>Real questions from Kerala\'s car &amp; bike owners, answered by the TurboDrive team.</p>'+
+          '<div class="qa-ask"><textarea id="qa-q" maxlength="600" placeholder="Ask your car or bike question…" rows="1"></textarea><button class="qa-go" id="qa-go">Ask</button></div>'+
+          '<div class="qa-note">Free for TurboDrive members. You get the answer by email. If we feature your question here, only your first name and district are shown.</div><div class="qa-msg" id="qa-msg"></div>'+
+          '<div class="qa-st" id="qa-st"></div></div><div class="qa-ch" id="qa-ch"></div><div id="qa-list"><div class="qa-e">Loading answers…</div></div>';
+        var CH=['All','Cars','Bikes','EV','Buying advice','Service'];
+        var chEl=root.querySelector('#qa-ch');chEl.innerHTML=CH.map(function(c){return '<button data-c="'+c+'"'+(c==='All'?' class="on"':'')+'>'+c+'</button>';}).join('');
+        chEl.onclick=function(e){var b=e.target.closest('button');if(!b)return;cat=b.dataset.c;shown=10;[].forEach.call(chEl.children,function(x){x.classList.toggle('on',x===b);});draw();};
+        function draw(){var el=root.querySelector('#qa-list');var L=ALL.filter(function(x){return cat==='All'||x.c.indexOf(cat)>=0;});
+          if(!L.length){el.innerHTML='<div class="qa-e">'+(ALL.length?'No answers in this topic yet.':'Answers will appear here soon. Be the first to ask! 👆')+'</div>';return;}
+          el.innerHTML=L.slice(0,shown).map(function(x){var wa='https://wa.me/?text='+encodeURIComponent(x.q+' – TurboDrive answers: '+QA+'#q'+x.id);
+            return '<div class="qa-c" id="q'+esc(x.id)+'"><div class="qa-k">'+esc(x.c.join(' · '))+'</div><div class="qa-q">'+esc(x.q)+'</div><div class="qa-w">'+esc(x.n)+(x.d?', '+esc(x.d):'')+' · '+esc(x.t)+'</div>'+
+              '<div class="qa-a"><b>TurboDrive:</b> '+esc(x.a)+'</div><div class="qa-f"><button data-h="'+esc(x.id)+'"'+(liked[x.id]?' disabled':'')+'>👍 Helpful'+(x.h?' ('+x.h+')':'')+'</button><a href="'+wa+'" target="_blank" rel="noopener">Share on WhatsApp</a></div></div>';}).join('')+
+            (L.length>shown?'<button class="qa-more" id="qa-more">Show more questions</button>':'');}
+        root.querySelector('#qa-list').onclick=function(e){var m=e.target.closest('#qa-more');if(m){shown+=10;draw();return;}
+          var b=e.target.closest('button[data-h]');if(!b||b.disabled)return;var id=b.dataset.h,x=ALL.filter(function(y){return y.id===id;})[0];if(!x)return;
+          b.disabled=true;x.h=(x.h||0)+1;liked[id]=1;try{localStorage.setItem('td-liked',JSON.stringify(liked));}catch(er){}b.textContent='👍 Helpful ('+x.h+')';api({action:'helpful',id:id}).catch(function(){});};
+        qaData(true,function(r){if(!r){root.querySelector('#qa-list').innerHTML='<div class="qa-e">Couldn\'t load answers. Please refresh the page.</div>';return;}
+          ALL=(r.items||[]).map(function(x){x.c=cats(x.q+' '+x.a);return x;});
+          root.querySelector('#qa-st').innerHTML='<span><b>'+(r.answered||0)+'</b> questions answered</span><span><b>'+(r.month||0)+'</b> this month</span>';draw();
+          var h=location.hash.match(/^#q(\d+)$/);if(h){var t=document.getElementById('q'+h[1]);if(t){t.classList.add('hl');t.scrollIntoView({block:'start'});}}});
+        var q=root.querySelector('#qa-q'),go=root.querySelector('#qa-go'),msg=root.querySelector('#qa-msg');
+        function send(text){go.disabled=true;msg.style.color='#7ddc9a';msg.textContent='Sending…';var a=load();
+          api({action:'ask',session:a.s,question:text}).then(function(r){go.disabled=false;
+            if(r.ok){msg.textContent='✅ Sent! TurboDrive will reply by email. You can also see it in your Profile.';q.value='';try{var B=JSON.parse(localStorage.getItem('td-act')||'{}');B.asked=(B.asked||0)+1;localStorage.setItem('td-act',JSON.stringify(B));}catch(e){}}
+            else if(r.error==='session'){store(null);paintBtn();msg.textContent='';try{sessionStorage.setItem('td-pq',text);}catch(e){}showJoin();if(!dlg.open)dlg.showModal();}
+            else{msg.style.color='#ff8a98';msg.textContent=r.error==='limit'?'You can send 3 questions a day.':'Please try again.';}}).catch(function(){go.disabled=false;msg.style.color='#ff8a98';msg.textContent='Please try again.';});}
+        go.onclick=function(){var text=q.value.trim();if(text.length<5){q.focus();return;}var a=load();
+          if(a&&a.s){send(text);return;}
+          try{sessionStorage.setItem('td-pq',text);}catch(e){}msg.style.color='#ccc';msg.textContent='Join TurboDrive (free, one tap) to send your question.';showJoin();if(!dlg.open)dlg.showModal();};
+        dlg.addEventListener('close',function(){var a=load(),pq=null;try{pq=sessionStorage.getItem('td-pq');}catch(e){}
+          if(a&&a.s&&pq){try{sessionStorage.removeItem('td-pq');}catch(e){}q.value=pq;send(pq);}});
+        return;
+      }
+
+      /* small box at the end of stories */
+      if(!/\/\d{4}\/\d{2}\//.test(location.pathname))return;var body=document.querySelector('.post-body');if(!body||document.querySelector('.td-qa-box'))return;
+      var box=document.createElement('div');box.className='td-qa-box notranslate';
+      box.innerHTML='<div class="t">🎤 Ask TurboDrive</div><div class="s">Got a car or bike question? Ask the TurboDrive team. It\'s free.</div><div id="td-qa-one"></div><a class="go" href="'+QA+'">Ask your question →</a>';
+      body.parentNode.insertBefore(box,body.nextSibling);
+      qaData(false,function(r){var x=r&&r.items&&r.items[0];if(!x)return;var el=box.querySelector('#td-qa-one');
+        el.innerHTML='<div class="one"><b>❓ '+esc(x.q)+'</b><br>'+esc(x.a.length>160?x.a.slice(0,157)+'…':x.a)+' <a href="'+QA+'#q'+esc(x.id)+'" style="color:#ff6b7d">Read →</a></div>';});
+    }catch(e){}})();
   }catch(e){}})();
 
   /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 1 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */

@@ -103,6 +103,8 @@ function doPost(e) {
       case 'ask': return json_(ask_(q));
       case 'interest': return json_(interest_(q));
       case 'myqs': return json_(myQuestions_(q));
+      case 'qa': return json_(publicQA_());
+      case 'helpful': return json_(helpful_(q));
       default: return follow_(q);
     }
   } catch (err) { Logger.log(err); return json_({ok: false, error: 'server'}); }
@@ -277,7 +279,7 @@ function interest_(q) {
 }
 
 /* ---------- Ask TurboDrive: answers ---------- */
-var ASK_HEAD = ['Time', 'Reader ID', 'Name', 'Email', 'District', 'Question', 'Answer (type here)', 'Answer sent', 'Show on website (yes/no)'];
+var ASK_HEAD = ['Time', 'Reader ID', 'Name', 'Email', 'District', 'Question', 'Answer (type here)', 'Answer sent', 'Show on website (yes/no)', 'Helpful'];
 function askTab_() {
   var ss = sheet_().getParent(), sh = ss.getSheetByName('Ask TurboDrive');
   if (!sh) { var old = ss.getSheetByName('Ask Kevin'); if (old) { old.setName('Ask TurboDrive'); sh = old; } }
@@ -296,6 +298,39 @@ function myQuestions_(q) {
     return {ok: true, questions: out.reverse().slice(0, 10)};
   });
 }
+/* ---------- Ask TurboDrive: public page ---------- */
+// Only rows with an answer AND "yes" in "Show on website" are public. Only first name + district are shown.
+function publicQA_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('qa');
+  if (hit) return JSON.parse(hit);
+  var rows = askTab_().getDataRange().getValues().slice(1), now = new Date(), items = [], answered = 0, month = 0;
+  rows.forEach(function (x) {
+    var ans = String(x[6] || '').trim(); if (!ans) return;
+    answered++;
+    var d = new Date(x[0]); if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) month++;
+    if (!/^\s*y(es)?\s*$/i.test(String(x[8] || ''))) return;
+    items.push({id: String(d.getTime()), t: Utilities.formatDate(d, 'Asia/Kolkata', 'd MMM yyyy'),
+      n: String(x[2] || '').trim().split(/\s+/)[0] || 'Reader', d: String(x[4] || '').trim(),
+      q: String(x[5]), a: ans, h: Number(x[9]) || 0});
+  });
+  var out = {ok: true, answered: answered, month: month, items: items.reverse()};
+  try { cache.put('qa', JSON.stringify(out), 120); } catch (e) {}
+  return out;
+}
+function helpful_(q) {
+  var id = String(q.id || ''); if (!/^\d{10,14}$/.test(id)) return {ok: false};
+  var lock = LockService.getScriptLock(); lock.waitLock(5000);
+  try {
+    var sh = askTab_(), rows = sh.getDataRange().getValues();
+    for (var i = 1; i < rows.length; i++) {
+      if (String(new Date(rows[i][0]).getTime()) === id && String(rows[i][6] || '').trim() && /^\s*y(es)?\s*$/i.test(String(rows[i][8] || ''))) {
+        var n = (Number(rows[i][9]) || 0) + 1; sh.getRange(i + 1, 10).setValue(n);
+        CacheService.getScriptCache().remove('qa'); return {ok: true, h: n};
+      }
+    }
+  } finally { lock.releaseLock(); }
+  return {ok: false};
+}
 function answerHtml_(name, question, answer) {
   var ans = esc_(answer).replace(/\n/g, '<br>');
   return '<div style="background:#eef0f3;padding:20px 0"><div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif">' +
@@ -303,7 +338,7 @@ function answerHtml_(name, question, answer) {
     '<div style="background:#fff;padding:24px"><p style="font-size:16px;color:#333;margin:0 0 16px">Hi ' + esc_((name || '').split(' ')[0] || 'there') + ', TurboDrive answered your question 🎤</p>' +
     '<div style="background:#f6f6f6;border-left:4px solid #999;padding:12px 14px;border-radius:6px;color:#555;font-size:14px;margin-bottom:14px"><b>You asked:</b><br>' + esc_(question) + '</div>' +
     '<div style="background:#fff3f5;border-left:4px solid #c8102e;padding:12px 14px;border-radius:6px;color:#222;font-size:15px;line-height:1.6"><b>TurboDrive:</b><br>' + ans + '</div>' +
-    '<div style="text-align:center;margin:22px 0 4px"><a href="https://www.turbodriveindia.com/" style="background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:8px;display:inline-block">Ask another question</a></div></div>' +
+    '<div style="text-align:center;margin:22px 0 4px"><a href="https://www.turbodriveindia.com/p/ask-turbodrive.html" style="background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:8px;display:inline-block">Ask another question</a></div></div>' +
     '<div style="background:#111;color:#999;font-size:12px;line-height:1.8;text-align:center;padding:16px;border-radius:0 0 10px 10px">TurboDrive India · Kerala\'s car &amp; bike community<br>You received this because you asked a question on TurboDrive.</div></div></div>';
 }
 /** Runs every 10 minutes: emails answers typed in the "Answer (type here)" column. */
