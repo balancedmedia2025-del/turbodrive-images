@@ -82,7 +82,7 @@ function follow_(q) {
 /* ===================== TurboDrive Community: reader accounts ===================== */
 var GOOGLE_CLIENT_ID = '897661341890-b54kge6lt76iu26t55d0slfg7cvuc9av.apps.googleusercontent.com';   // OAuth web client ID (TurboDrive Community project)
 var READERS_HEAD = ['Reader ID', 'Email', 'Name', 'Photo', 'Sign-in', 'Joined', 'Last seen', 'District', 'Interests', 'Vehicle',
-                    'Plan type', 'Plan budget', 'Plan when', 'Plan model', 'Language', 'Consent', 'Session', 'Status'];
+                    'Plan type', 'Plan budget', 'Plan when', 'Plan model', 'Language', 'Consent', 'Session', 'Status', 'Share ownership story', 'Ownership note'];
 var C = {}; READERS_HEAD.forEach(function (h, i) { C[h] = i; });
 
 function doPost(e) {
@@ -110,6 +110,7 @@ function doPost(e) {
 function readers_() {
   var ss = sheet_().getParent(), sh = ss.getSheetByName('Readers');
   if (!sh) { sh = ss.insertSheet('Readers', 0); sh.appendRow(READERS_HEAD); sh.setFrozenRows(1); sh.hideColumns(C['Session'] + 1); }
+  else if (sh.getLastColumn() < READERS_HEAD.length) sh.getRange(1, 1, 1, READERS_HEAD.length).setValues([READERS_HEAD]);
   return sh;
 }
 function clean_(v, n) { return String(v == null ? '' : v).replace(/[<>\u0000-\u001f]/g, ' ').trim().slice(0, n || 80); }
@@ -121,7 +122,8 @@ function profile_(r) {
   return {id: r[C['Reader ID']], email: r[C['Email']], name: r[C['Name']], photo: r[C['Photo']], via: r[C['Sign-in']],
     district: r[C['District']], interests: String(r[C['Interests']] || '').split(', ').filter(String), vehicle: r[C['Vehicle']],
     planType: r[C['Plan type']], planBudget: r[C['Plan budget']], planWhen: r[C['Plan when']], planModel: r[C['Plan model']],
-    lang: r[C['Language']] || 'ml', joined: r[C['Joined']] ? Utilities.formatDate(new Date(r[C['Joined']]), 'Asia/Kolkata', 'MMM yyyy') : ''};
+    lang: r[C['Language']] || 'ml', shareStory: r[C['Share ownership story']] || '', storyNote: r[C['Ownership note']] || '',
+    joined: r[C['Joined']] ? Utilities.formatDate(new Date(r[C['Joined']]), 'Asia/Kolkata', 'MMM yyyy') : ''};
 }
 function find_(sh, col, val) {
   if (!val) return -1;
@@ -196,6 +198,8 @@ function saveProfile_(q) {
     r[C['Plan when']] = ['Within 3 months', '3–6 months', '6–12 months', 'Just looking'].indexOf(p.planWhen) >= 0 ? p.planWhen : '';
     r[C['Plan model']] = clean_(p.planModel, 60);
     r[C['Language']] = p.lang === 'en' ? 'en' : 'ml';
+    r[C['Share ownership story']] = ['Yes', 'Maybe later', 'No'].indexOf(p.shareStory) >= 0 ? p.shareStory : '';
+    r[C['Ownership note']] = r[C['Share ownership story']] === 'Yes' ? clean_(p.storyNote, 300) : '';
     r[C['Last seen']] = new Date();
     sh.getRange(row, 1, 1, READERS_HEAD.length).setValues([r]);
     var f = sheet_(), fr = find_(f, 0, r[C['Email']]); if (fr > 0) f.getRange(fr, 2).setValue(r[C['Language']]);
