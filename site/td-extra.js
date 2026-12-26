@@ -341,11 +341,11 @@
         '.td-qa-box{margin:26px 0;padding:16px;border-radius:14px;background:linear-gradient(135deg,#2a060d,#121212 70%);border:1px solid #2a2a2a;color:#eee;font-family:Poppins,Arial,sans-serif}.td-qa-box .t{font:800 18px Poppins,Arial,sans-serif;color:#fff}.td-qa-box .s{font-size:13px;color:#bbb;margin:4px 0 10px}.td-qa-box .one{font-size:14px;line-height:1.55;color:#ddd;border-left:3px solid #c8102e;padding:8px 12px;background:rgba(200,16,46,.08);border-radius:6px;margin-bottom:12px}.td-qa-box .one b{color:#fff}.td-qa-box a.go{display:inline-block;background:#c8102e;color:#fff!important;text-decoration:none!important;font-weight:700;padding:10px 16px;border-radius:10px;font-size:14px}';
       document.head.appendChild(qcss);
 
-      /* menu link */
-      (function(){var u=document.querySelector('nav.nav ul.menu');if(!u||u.querySelector('.td-qa-li'))return;var li=document.createElement('li');li.className='td-qa-li';
-        li.innerHTML='<a class="menu-link" href="'+QA+'">Ask TurboDrive</a>';
-        var ev=[].filter.call(u.children,function(x){var a=x.firstElementChild;return a&&a.tagName==='A'&&/events|ഇവന്റ്/i.test(a.textContent);})[0];
-        u.insertBefore(li,ev?ev.nextSibling:(u.querySelector('li.right')||null));})();
+      /* menu link: inside More → Help */
+      (function(){if(document.querySelector('.td-qa-li'))return;var dd=document.querySelector('nav.nav #sub-more');
+        if(dd){var g=dd.querySelector('.sub-group');var a=document.createElement('a');a.className='td-qa-li';a.href=QA;a.textContent='Ask TurboDrive';
+          if(g){var h=g.querySelector('.sub-h');g.insertBefore(a,h?h.nextSibling:g.firstChild);}else dd.insertBefore(a,dd.firstChild);return;}
+        var u=document.querySelector('nav.nav ul.menu');if(!u)return;var li=document.createElement('li');li.className='td-qa-li';li.innerHTML='<a class="menu-link" href="'+QA+'">Ask TurboDrive</a>';u.insertBefore(li,u.querySelector('li.right')||null);})();
 
       var root=document.getElementById('td-qa');
       if(root){
