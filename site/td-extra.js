@@ -37,8 +37,8 @@
         out.push({h:path,t:(e.title&&e.title.$t)||'',i:th});
       });
       out=out.slice(0,3);if(!out.length)return;
-      var box=document.createElement('aside');box.id='td-also';box.setAttribute('aria-label',en?'Also read':'ഇതും വായിക്കൂ');
-      var html='<p class="t">'+(en?'Also read':'ഇതും വായിക്കൂ')+'</p>';
+      var box=document.createElement('aside');box.id='td-also';box.setAttribute('aria-label','Also read');
+      var html='<p class="t">'+('Also read')+'</p>';
       out.forEach(function(o){var d=document.createElement('div');d.textContent=o.t;
         html+='<a href="'+o.h+'">'+(o.i?'<img loading="lazy" alt="" onerror="this.remove()" src="'+o.i+'"/>':'')+'<span>'+d.innerHTML+'</span></a>';});
       box.innerHTML=html;
@@ -58,15 +58,15 @@
     if(!FOLLOW_URL){
       if(f)f.style.display='none';
       [].forEach.call(d.querySelectorAll('.follow-note,.follow-done'),function(e){e.style.display='none';});
-      if(sub)sub.textContent=en?'Follow us for the latest car and bike news':'പുതിയ കാർ, ബൈക്ക് വാർത്തകൾക്ക് ഞങ്ങളെ ഫോളോ ചെയ്യൂ';
+      if(sub)sub.textContent='Follow us for the latest car and bike news';
     }else if(f&&!f._td){
       f._td=1;
-      if(sub)sub.textContent=en?'Get the day\'s new stories by email every evening at 7 PM':'ദിവസവും വൈകിട്ട് 7 മണിക്ക് പുതിയ വാർത്തകൾ ഇമെയിലിൽ';
+      if(sub)sub.textContent='Get the day\'s new stories by email every evening at 7 PM';
       var inp=f.querySelector('input[type=email]'),btn=f.querySelector('button');
-      if(inp)inp.placeholder=en?'Your email address':'നിങ്ങളുടെ ഇമെയിൽ വിലാസം';
-      if(btn)btn.textContent=en?'Follow':'ഫോളോ';
+      if(inp)inp.placeholder='Your email address';
+      if(btn)btn.textContent='Follow';
       var hp=document.createElement('input');hp.name='website';hp.tabIndex=-1;hp.autocomplete='off';hp.setAttribute('aria-hidden','true');hp.style.cssText='position:absolute;left:-9999px;width:1px;height:1px';f.appendChild(hp);
-      var note=d.querySelector('.follow-note');if(note)note.textContent=en?'Free · No spam · Unsubscribe anytime':'സൗജന്യം · സ്പാം ഇല്ല · എപ്പോൾ വേണമെങ്കിലും അൺസബ്സ്ക്രൈബ് ചെയ്യാം';
+      var note=d.querySelector('.follow-note');if(note)note.textContent='Free · No spam · Unsubscribe anytime';
       var done=d.querySelector('.follow-done');
       f.addEventListener('submit',function(ev){
         ev.preventDefault();ev.stopImmediatePropagation();
@@ -75,21 +75,21 @@
         var body=new URLSearchParams({email:em,lang:en?'en':'ml',page:location.pathname,website:hp.value});
         fetch(FOLLOW_URL,{method:'POST',mode:'no-cors',body:body}).then(function(){
           f.style.display='none';
-          if(done){done.hidden=false;done.style.display='';done.textContent=en?'✅ Thank you! You are now following TurboDrive. New stories will reach your inbox every evening.':'✅ നന്ദി! നിങ്ങൾ TurboDrive ഫോളോ ചെയ്തു. ദിവസവും വൈകിട്ട് പുതിയ വാർത്തകൾ ഇമെയിലിൽ എത്തും.';}
+          if(done){done.hidden=false;done.style.display='';done.textContent='✅ Thank you! You are now following TurboDrive. New stories will reach your inbox every evening.';}
           try{localStorage.setItem('td-followed','1');}catch(e){}
           try{if(window.gtag)gtag('event','follow_email',{lang:en?'en':'ml'});}catch(e){}
-        }).catch(function(){if(btn){btn.disabled=false;btn.textContent=en?'Try again':'വീണ്ടും ശ്രമിക്കൂ';}});
+        }).catch(function(){if(btn){btn.disabled=false;btn.textContent='Try again';}});
       },true);
     }
     var list=d.querySelector('.follow-list');
     if(list&&!d.querySelector('[data-link=instagram]')){
       var a=document.createElement('a');a.className='follow-opt';a.setAttribute('data-link','instagram');
       a.href='https://www.instagram.com/turbodrive.in/';a.target='_blank';a.rel='noopener';
-      a.innerHTML='<span class="ic" style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></span><span><b>Instagram @turbodrive.in</b><small>'+(en?'Reels, launches and drive videos':'റീൽസ്, ലോഞ്ചുകൾ, ഡ്രൈവ് വീഡിയോകൾ')+'</small></span>';
+      a.innerHTML='<span class="ic" style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></span><span><b>Instagram @turbodrive.in</b><small>'+('Reels, launches and drive videos')+'</small></span>';
       list.insertBefore(a,list.querySelector('.follow-opt'));
     }
     var bar=document.querySelector('#follow-bar .msg small');
-    if(bar)bar.textContent=FOLLOW_URL?(en?'Get the day\'s new stories by email every evening':'ദിവസവും വൈകിട്ട് പുതിയ വാർത്തകൾ ഇമെയിലിൽ'):(en?'Follow TurboDrive on Instagram':'Instagram-ൽ TurboDrive ഫോളോ ചെയ്യൂ');
+    if(bar)bar.textContent=FOLLOW_URL?('Get the day\'s new stories by email every evening'):('Follow TurboDrive on Instagram');
   }catch(e){}})();
 
 
@@ -457,3 +457,18 @@
   document.addEventListener('visibilitychange',function(){if(document.hidden){running=false;}else if(cv.isConnected&&!running){running=true;requestAnimationFrame(frame);}});
   if(document.readyState==='complete')setTimeout(start,600);else addEventListener('load',function(){setTimeout(start,600);});
 })();
+
+/* ===== Bike stories: link to the bikes-under-2.5-lakh buying guide ===== */
+(function(){try{
+  if(!/turbodriveindia\.com$/.test(location.hostname)||!/\/\d{4}\/\d{2}\//.test(location.pathname))return;
+  var G='https://www.turbodriveindia.com/2026/12/best-bikes-under-2-5-lakh-india-options.html';
+  if(location.href.split(/[?#]/)[0]===G||document.getElementById('td-bikeguide'))return;
+  var body=document.querySelector('.post-body');if(!body)return;
+  var labs=[].map.call(document.querySelectorAll('.lbl-pick a, a[href*="/search/label/"]'),function(a){return decodeURIComponent(a.getAttribute('href')||'');}).join(' ');
+  if(!/\/label\/(\u0d2c\u0d48\u0d15\u0d4d\u0d15\u0d4d|\u0d38\u0d4d\u0d15\u0d42\u0d1f\u0d4d\u0d1f\u0d7c|bike|bikes|scooter)/i.test(labs))return;
+  var st=document.createElement('style');st.textContent='#td-bikeguide{display:flex;gap:12px;align-items:center;margin:22px 0;padding:14px 16px;border-radius:14px;background:#141414;border:1px solid #2a2a2a;color:#eee!important;text-decoration:none!important;font-family:Poppins,Arial,sans-serif}#td-bikeguide b{display:block;color:#fff;font-size:16px;line-height:1.35}#td-bikeguide small{display:block;color:#aaa;font-size:13px;margin-top:2px}#td-bikeguide i{font-style:normal;font-size:26px;flex:none}#td-bikeguide em{font-style:normal;color:#ff6b7d;font-weight:700;margin-left:auto;flex:none}';
+  document.head.appendChild(st);
+  var a=document.createElement('a');a.id='td-bikeguide';a.className='notranslate';a.href=G;
+  a.innerHTML='<i>🏍️</i><span><b>Buying a bike? Best Bikes Under ₹2.5 Lakh</b><small>9 bikes compared with Kerala on-road prices</small></span><em>→</em>';
+  body.parentNode.insertBefore(a,body.nextSibling);
+}catch(e){}})();
