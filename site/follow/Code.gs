@@ -297,9 +297,7 @@ function myQuestions_(q) {
   });
 }
 function answerHtml_(name, question, answer) {
-  var isLink = /^https?:\/\/\S+$/.test(answer.trim());
-  var ans = isLink ? 'Your question was answered on video. <a href="' + esc_(answer.trim()) + '" style="color:#c8102e;font-weight:700">Watch it here →</a>'
-                   : esc_(answer).replace(/\n/g, '<br>');
+  var ans = esc_(answer).replace(/\n/g, '<br>');
   return '<div style="background:#eef0f3;padding:20px 0"><div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif">' +
     '<div style="background:#0b0b0b;padding:20px;text-align:center;border-radius:10px 10px 0 0"><img src="cid:tdlogo" alt="TurboDrive" height="26" style="height:26px"><div style="color:#bbb;font:12px Arial;margin-top:8px;letter-spacing:3px">ASK TURBODRIVE</div></div>' +
     '<div style="background:#fff;padding:24px"><p style="font-size:16px;color:#333;margin:0 0 16px">Hi ' + esc_((name || '').split(' ')[0] || 'there') + ', TurboDrive answered your question 🎤</p>' +
