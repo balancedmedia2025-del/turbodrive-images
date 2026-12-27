@@ -96,6 +96,10 @@ function doPost(e) {
       case 'google': return json_(signInGoogle_(q));
       case 'join': return json_(joinEmail_(q));
       case 'code': return json_(sendCode_(q));
+      case 'push_sub': return json_(pushSub_(q));
+      case 'push_unsub': return json_(pushUnsub_(q));
+      case 'push_list': return json_(pushList_(q));
+      case 'push_drop': return json_(pushDrop_(q));
       case 'verify': return json_(verifyCode_(q));
       case 'get': return json_(withSession_(q, function (row) { return {ok: true, profile: profile_(row)}; }));
       case 'save': return json_(saveProfile_(q));
@@ -211,6 +215,64 @@ function verifyCode_(q) {
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try { return upsert_(email, '', '', 'email', q.lang === 'en' ? 'en' : 'ml'); } finally { lock.releaseLock(); }
 }
+
+/* ---------- Push notifications (alerts.turbodriveindia.com) ---------- */
+// Tab "Push": one row per browser that allowed alerts. The bot reads it with a key it receives once.
+var PUSH_HEAD = ['Time', 'Endpoint', 'p256dh', 'auth', 'Language', 'Status', 'From'];
+function pushTab_() {
+  var ss = sheet_().getParent(), sh = ss.getSheetByName('Push');
+  if (!sh) { sh = ss.insertSheet('Push'); sh.appendRow(PUSH_HEAD); sh.setFrozenRows(1); sh.getRange(1, 1, 1, PUSH_HEAD.length).setFontWeight('bold'); }
+  return sh;
+}
+function pushSub_(q) {
+  var s = q.sub || {}, ep = String(s.endpoint || ''), k = s.keys || {};
+  if (!/^https:\/\/[a-z0-9.-]+\//i.test(ep) || ep.length > 900 || !k.p256dh || !k.auth || String(k.p256dh).length > 200 || String(k.auth).length > 60)
+    return {ok: false, error: 'sub'};
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var sh = pushTab_(), rows = sh.getDataRange().getValues();
+    for (var i = 1; i < rows.length; i++) if (rows[i][1] === ep) {
+      sh.getRange(i + 1, 1, 1, 7).setValues([[new Date(), ep, k.p256dh, k.auth, String(q.lang || '').slice(0, 5), 'active', String(q.from || '').slice(0, 10)]]);
+      return {ok: true};
+    }
+    if (rows.length > 20000) return {ok: false, error: 'full'};
+    sh.appendRow([new Date(), ep, String(k.p256dh), String(k.auth), String(q.lang || '').slice(0, 5), 'active', String(q.from || '').slice(0, 10)]);
+    return {ok: true};
+  } finally { lock.releaseLock(); }
+}
+function pushMark_(ep, status) {
+  var sh = pushTab_(), rows = sh.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) if (rows[i][1] === ep) { sh.getRange(i + 1, 6).setValue(status); return true; }
+  return false;
+}
+function pushUnsub_(q) { var ep = String(q.endpoint || ''); if (!ep) return {ok: false}; pushMark_(ep, 'off'); return {ok: true}; }
+function pushKeyOk_(q) {
+  var p = PropertiesService.getScriptProperties(), key = p.getProperty('PUSH_KEY');
+  return key && String(q.key || '') === key;
+}
+/** The bot's list of active browsers. The first call with claim=1 receives the key once ("trust on first use");
+ *  after that every call needs it. Run resetPushKey() in the editor to issue a new key to the bot. */
+function pushList_(q) {
+  var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('PUSH_KEY')) {
+    if (String(q.claim) !== '1') return {ok: false, error: 'nokey'};
+    var key = Utilities.getUuid() + Utilities.getUuid();
+    p.setProperty('PUSH_KEY', key);
+    return {ok: true, key: key, subs: []};
+  }
+  if (!pushKeyOk_(q)) return {ok: false, error: 'key'};
+  var rows = pushTab_().getDataRange().getValues().slice(1), subs = [];
+  rows.forEach(function (r) { if (r[5] === 'active') subs.push({endpoint: r[1], keys: {p256dh: r[2], auth: r[3]}}); });
+  return {ok: true, subs: subs};
+}
+function pushDrop_(q) {
+  if (!pushKeyOk_(q)) return {ok: false, error: 'key'};
+  var eps = [].concat(q.endpoints || []), n = 0;
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { eps.forEach(function (ep) { if (pushMark_(String(ep), 'expired')) n++; }); } finally { lock.releaseLock(); }
+  return {ok: true, dropped: n};
+}
+function resetPushKey() { guard_(); PropertiesService.getScriptProperties().deleteProperty('PUSH_KEY'); Logger.log('Push key cleared: the bot will claim a new one on its next run.'); }
 
 function withSession_(q, fn) {
   var s = String(q.session || ''); if (s.length < 30) return {ok: false, error: 'session'};

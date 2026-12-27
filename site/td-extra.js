@@ -554,3 +554,30 @@
     if(newest>seen){seen=newest;try{localStorage.setItem(KEY,String(seen));}catch(er){}badge();}};
   document.addEventListener('click',close);document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
 }catch(e){}})();
+
+/* ===== Phone alerts: "Get TurboDrive alerts" card -> alerts.turbodriveindia.com (Allow) ===== */
+(function(){try{
+  var PUSH_ON=false;                                   // switch on once alerts.turbodriveindia.com is live
+  var ALERTS='https://alerts.turbodriveindia.com/';
+  if(!PUSH_ON||!/turbodriveindia\.com$/.test(location.hostname))return;
+  function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function set(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function open(){set('td-push-asked',String(Date.now()));var w=window.open(ALERTS+'?from=site','tdpush','width=440,height=640');if(!w)location.href=ALERTS+'?from=site';}
+  window.addEventListener('message',function(e){if(e.origin.replace(/\/$/,'')===ALERTS.replace(/\/$/,'')&&e.data&&e.data.tdPush){set('td-push',e.data.tdPush);var c=document.getElementById('td-push-card');if(c&&e.data.tdPush==='on')c.remove();}});
+  window.tdOpenAlerts=open;
+  // link inside the bell panel
+  document.addEventListener('click',function(){setTimeout(function(){var p=document.querySelector('.td-bell-p');if(p&&!p.querySelector('.td-push-l')&&get('td-push')!=='on'){var a=document.createElement('a');a.className='td-push-l';a.href=ALERTS;a.style.cssText='justify-content:center;color:#ff6b7d!important;font-weight:700;font-size:13px';a.textContent='🔔 Get alerts on your phone';a.onclick=function(ev){ev.preventDefault();open();};p.appendChild(a);}},30);},true);
+  if(get('td-push')==='on'||get('td-push')==='blocked')return;
+  var last=Number(get('td-push-no')||0);if(Date.now()-last<7*864e5)return;
+  var views=Number(get('td-push-views')||0)+1;set('td-push-views',String(views));if(views<2)return;   // from the 2nd page view
+  setTimeout(function(){
+    if(document.getElementById('td-pop')||document.querySelector('dialog[open]'))return;
+    var st=document.createElement('style');st.textContent='#td-push-card{position:fixed;z-index:99980;left:12px;right:12px;bottom:14px;max-width:420px;margin:0 auto;background:#161616;border:1px solid #333;border-radius:16px;padding:16px;color:#eee;font-family:Poppins,Arial,sans-serif;box-shadow:0 -6px 30px rgba(0,0,0,.6)}#td-push-card b{font-size:16px;color:#fff}#td-push-card p{font-size:13px;color:#aaa;margin:6px 0 12px;line-height:1.45}#td-push-card .r{display:flex;gap:8px}#td-push-card button{flex:1;height:42px;border-radius:10px;font:700 14px Poppins,Arial,sans-serif;cursor:pointer}#td-push-card .y{background:#c8102e;color:#fff;border:0}#td-push-card .n{background:none;border:1px solid #444;color:#ccc}';
+    document.head.appendChild(st);
+    var c=document.createElement('div');c.id='td-push-card';c.className='notranslate';
+    c.innerHTML='<b>🔔 Get TurboDrive alerts</b><p>Breaking car &amp; bike news on your phone, even when the site is closed. Free.</p><div class="r"><button class="n">Not now</button><button class="y">Get notifications</button></div>';
+    document.body.appendChild(c);
+    c.querySelector('.n').onclick=function(){set('td-push-no',String(Date.now()));c.remove();};
+    c.querySelector('.y').onclick=function(){c.remove();open();};
+  },25000);
+}catch(e){}})();
