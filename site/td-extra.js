@@ -590,3 +590,21 @@
     c.querySelector('.y').onclick=function(){c.remove();open();};
   },25000);
 }catch(e){}})();
+
+/* Brand identity for Google: TurboDrive = Turbo Drive = TurboDrive India (structured data, invisible) */
+(function(){try{
+  if(document.getElementById('td-brand-ld'))return;
+  var home=location.origin+'/';
+  var ld={"@context":"https://schema.org","@graph":[
+    {"@type":"Organization","@id":"https://www.turbodriveindia.com/#org","name":"TurboDrive India",
+     "alternateName":["TurboDrive","Turbo Drive","Turbodrive","TurboDrive Malayalam","ടർബോഡ്രൈവ്","ടർബോ ഡ്രൈവ്"],
+     "url":"https://www.turbodriveindia.com/","logo":"https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/docs/icon-512.png",
+     "description":"Malayalam car and bike news, drive reviews, prices and EV updates from Kerala.",
+     "founder":{"@type":"Person","name":"Kevin Abraham Thomas","url":"https://www.turbodriveindia.com/p/kevin-abraham-thomas.html"},
+     "sameAs":["https://www.instagram.com/turbodrive.in/","https://en.turbodriveindia.com/"]},
+    {"@type":"WebSite","@id":home+"#site","name":"TurboDrive","alternateName":["TurboDrive India","Turbo Drive"],
+     "url":home,"inLanguage":/^en\./.test(location.hostname)?"en":"ml","publisher":{"@id":"https://www.turbodriveindia.com/#org"},
+     "potentialAction":{"@type":"SearchAction","target":home+"search?q={search_term_string}","query-input":"required name=search_term_string"}}]};
+  var s=document.createElement('script');s.type='application/ld+json';s.id='td-brand-ld';s.textContent=JSON.stringify(ld);
+  document.head.appendChild(s);
+}catch(e){}})();
