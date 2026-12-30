@@ -575,6 +575,15 @@
     var st=document.createElement('style');st.textContent='#td-push-card{position:fixed;z-index:99980;left:12px;right:12px;bottom:14px;max-width:420px;margin:0 auto;background:#161616;border:1px solid #333;border-radius:16px;padding:16px;color:#eee;font-family:Poppins,Arial,sans-serif;box-shadow:0 -6px 30px rgba(0,0,0,.6)}#td-push-card b{font-size:16px;color:#fff}#td-push-card p{font-size:13px;color:#aaa;margin:6px 0 12px;line-height:1.45}#td-push-card .r{display:flex;gap:8px}#td-push-card button{flex:1;height:42px;border-radius:10px;font:700 14px Poppins,Arial,sans-serif;cursor:pointer}#td-push-card .y{background:#c8102e;color:#fff;border:0}#td-push-card .n{background:none;border:1px solid #444;color:#ccc}';
     document.head.appendChild(st);
     var c=document.createElement('div');c.id='td-push-card';c.className='notranslate';
+    var inApp=/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent||'');
+    var ios=/iPhone|iPad|iPod/.test(navigator.userAgent||'');
+    if(inApp){   // Instagram / WhatsApp / Facebook browsers cannot show alerts
+      c.innerHTML='<b>🔔 Get TurboDrive alerts</b><p>Alerts don\'t work inside this app. Tap <b>⋮</b> or <b>…</b> at the top and choose <b>Open in '+(ios?'Safari':'Chrome')+'</b>, then tap “Get notifications” there.</p><div class="r"><button class="n">Not now</button><button class="y">Copy link</button></div>';
+      document.body.appendChild(c);
+      c.querySelector('.n').onclick=function(){set('td-push-no',String(Date.now()));c.remove();};
+      c.querySelector('.y').onclick=function(){try{navigator.clipboard.writeText(location.href);this.textContent='Link copied ✓';}catch(e){}};
+      return;
+    }
     c.innerHTML='<b>🔔 Get TurboDrive alerts</b><p>Breaking car &amp; bike news on your phone, even when the site is closed. Free.</p><div class="r"><button class="n">Not now</button><button class="y">Get notifications</button></div>';
     document.body.appendChild(c);
     c.querySelector('.n').onclick=function(){set('td-push-no',String(Date.now()));c.remove();};
