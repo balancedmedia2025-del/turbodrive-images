@@ -597,9 +597,9 @@
   var home=location.origin+'/';
   var ld={"@context":"https://schema.org","@graph":[
     {"@type":"Organization","@id":"https://www.turbodriveindia.com/#org","name":"TurboDrive India",
-     "alternateName":["TurboDrive","Turbo Drive","Turbodrive","TurboDrive Malayalam","ടർബോഡ്രൈവ്","ടർബോ ഡ്രൈവ്"],
+     "alternateName":["TurboDrive","Turbo Drive","Turbodrive"],
      "url":"https://www.turbodriveindia.com/","logo":"https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/docs/icon-512.png",
-     "description":"Malayalam car and bike news, drive reviews, prices and EV updates from Kerala.",
+     "description":"Car and bike news, drive reviews, prices and EV updates from Kerala.",
      "founder":{"@type":"Person","name":"Kevin Abraham Thomas","url":"https://www.turbodriveindia.com/p/kevin-abraham-thomas.html"},
      "sameAs":["https://www.instagram.com/turbodrive.in/","https://en.turbodriveindia.com/"]},
     {"@type":"WebSite","@id":home+"#site","name":"TurboDrive","alternateName":["TurboDrive India","Turbo Drive"],
