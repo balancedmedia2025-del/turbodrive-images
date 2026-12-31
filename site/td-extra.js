@@ -1,6 +1,6 @@
 /* TurboDrive site extras - loaded deferred from the theme. Edit here, purge jsDelivr; no theme edit needed. */
 (function(){
-  var base='https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/site/';
+  var base='https://alerts.turbodriveindia.com/site/';
   var l=document.createElement('link');l.rel='stylesheet';l.href=base+'td-extra.css';document.head.appendChild(l);
   try{var im=document.querySelector('#hero-slider img, .post-body img');if(im){im.loading='eager';im.setAttribute('fetchpriority','high');}}catch(e){}
   try{var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||''))){var s=document.getElementById('td-snow');if(s)s.style.display='none';}}catch(e){}
@@ -599,7 +599,7 @@
   var ld={"@context":"https://schema.org","@graph":[
     {"@type":"Organization","@id":"https://www.turbodriveindia.com/#org","name":"TurboDrive India",
      "alternateName":["TurboDrive","Turbo Drive","Turbodrive"],
-     "url":"https://www.turbodriveindia.com/","logo":"https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/docs/icon-512.png",
+     "url":"https://www.turbodriveindia.com/","logo":"https://alerts.turbodriveindia.com/icon-512.png",
      "description":"Car and bike news, drive reviews, prices and EV updates from Kerala.",
      "founder":{"@type":"Person","name":"Kevin Abraham Thomas","url":"https://www.turbodriveindia.com/p/kevin-abraham-thomas.html"},
      "sameAs":["https://www.instagram.com/turbodrive.in/","https://en.turbodriveindia.com/"]},
