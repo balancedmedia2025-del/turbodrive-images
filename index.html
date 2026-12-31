@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurboDrive India alerts</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b0b0b">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b0b0b;color:#eee;font-family:Poppins,Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:22px}
+.c{width:100%;max-width:380px;text-align:center}.c img{height:22px;margin:6px 0 22px}
+h1{font-size:21px;margin:0 0 8px;color:#fff}p{color:#bbb;font-size:14.5px;line-height:1.55;margin:0 0 18px}
+button{width:100%;height:50px;border:0;border-radius:12px;background:#c8102e;color:#fff;font:700 16px Poppins,Arial,sans-serif;cursor:pointer}
+button:disabled{opacity:.6}.ghost{background:none;border:1px solid #3a3a3a;color:#ccc;margin-top:10px;font-weight:600}
+.msg{min-height:22px;margin-top:14px;font-size:14px;color:#7ddc9a}.err{color:#ff8a98}.small{font-size:12px;color:#777;margin-top:18px}
+.ios{background:#151515;border:1px solid #2a2a2a;border-radius:12px;padding:14px;text-align:left;font-size:14px;color:#ccc;line-height:1.6;display:none}
+a{color:#ff6b7d}
+</style></head><body><div class="c">
+<img src="logo.png" alt="TurboDrive India">
+<h1 id="h">🔔 TurboDrive alerts</h1>
+<p id="t">Get breaking car &amp; bike news from Kerala on your phone, even when the site is closed. Free. Turn off anytime.</p>
+<div class="ios" id="ios">On iPhone, alerts work after you add TurboDrive to your Home Screen:<br>1. Tap the <b>Share</b> button below<br>2. Choose <b>Add to Home Screen</b><br>3. Open TurboDrive from your Home Screen and tap <b>Turn on alerts</b></div>
+<button id="go">Turn on alerts</button>
+<button id="off" class="ghost" style="display:none">Turn off alerts</button>
+<div class="msg" id="m"></div>
+<div class="small">Alerts come from alerts.turbodriveindia.com. Stories open on <a href="https://www.turbodriveindia.com/">turbodriveindia.com</a>. <a href="https://www.turbodriveindia.com/p/privacy-policy.html">Privacy</a></div>
+</div>
+<script>
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbwLJhEgOSijeiJdlxhyNe6iPyR_vuT7Ep9vyqfhlcK27bgUepk4IlxQ3y3y1VWrrJnu5A/exec';
+  var go=document.getElementById('go'),off=document.getElementById('off'),m=document.getElementById('m'),h=document.getElementById('h'),t=document.getElementById('t');
+  function say(s,bad){m.className='msg'+(bad?' err':'');m.textContent=s;}
+  function post(o){return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json();});}
+  function tell(state){try{if(window.opener)window.opener.postMessage({tdPush:state},'*');}catch(e){}try{localStorage.setItem('td-push',state);}catch(e){}}
+  function b64(s){s=s.trim().replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+    if(ios&&!standalone){document.getElementById('ios').style.display='block';go.style.display='none';return;}
+    go.disabled=true;say('This browser does not support alerts. Try Chrome on Android, or follow by email on the site.',true);return;}
+  var reg=null;
+  navigator.serviceWorker.register('sw.js',{scope:'./'}).then(function(r){reg=r;return r.pushManager.getSubscription();}).then(function(s){
+    if(s&&Notification.permission==='granted'){done(true);}else if(Notification.permission==='denied'){blocked();}
+  }).catch(function(){say('Could not start alerts here. Please try again.',true);});
+  function done(already){h.textContent='✅ Alerts are on';t.textContent='You will get a notification when TurboDrive publishes a new story.';go.style.display='none';off.style.display='block';say(already?'':'All set! You can close this window.');tell('on');
+    if(!already&&window.opener)setTimeout(function(){window.close();},1800);}
+  function blocked(){go.style.display='none';say('Notifications are blocked for this site. Allow them in your browser settings (site settings → Notifications), then reload.',true);tell('blocked');}
+  go.onclick=function(){go.disabled=true;say('…');
+    Notification.requestPermission().then(function(p){
+      if(p!=='granted'){go.disabled=false;if(p==='denied')blocked();else say('Tap Allow when your phone asks.',true);throw 0;}
+      return fetch('push-key.txt?t='+Date.now()).then(function(r){return r.text();});
+    }).then(function(key){
+      return (reg||navigator.serviceWorker.ready).pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)});
+    }).then(function(s){
+      return post({action:'push_sub',sub:s.toJSON(),lang:(navigator.language||'').slice(0,5),from:document.referrer?'site':'direct'});
+    }).then(function(r){go.disabled=false;if(r&&r.ok)done(false);else say('Could not save. Please try again.',true);})
+    .catch(function(e){go.disabled=false;if(e!==0)say('Something went wrong. Please try again.',true);});};
+  off.onclick=function(){off.disabled=true;(reg||{pushManager:{getSubscription:function(){return Promise.resolve(null);}}}).pushManager.getSubscription().then(function(s){
+      if(!s)return null;var ep=s.endpoint;return s.unsubscribe().then(function(){return post({action:'push_unsub',endpoint:ep});});
+    }).then(function(){off.disabled=false;off.style.display='none';go.style.display='block';h.textContent='🔔 TurboDrive alerts';say('Alerts are off.');tell('off');})
+    .catch(function(){off.disabled=false;say('Please try again.',true);});};
+})();
+</script></body></html>
