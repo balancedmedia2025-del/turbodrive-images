@@ -5,7 +5,7 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = {title: 'TurboDrive India', body: e.data ? e.data.text() : ''}; }
   var url = d.url || 'https://www.turbodriveindia.com/';
-  var opt = {body: d.body || 'New story on TurboDrive India', icon: 'icon-192.png', badge: 'badge.png',
+  var opt = {body: d.body || 'New story on TurboDrive India', icon: '/icon-192.png?v=2', badge: '/badge.png?v=2',
              data: {url: url}, tag: d.tag || url, renotify: false, lang: 'ml'};
   if (d.image) opt.image = d.image;
   e.waitUntil(self.registration.showNotification(d.title || 'TurboDrive India', opt));
