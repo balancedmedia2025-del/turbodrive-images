@@ -558,7 +558,7 @@
 
 /* ===== Phone alerts: "Get TurboDrive alerts" card -> alerts.turbodriveindia.com (Allow) ===== */
 (function(){try{
-  var PUSH_ON=false;                                   // switch on once alerts.turbodriveindia.com is live
+  var PUSH_ON=true;                                    // switch on once alerts.turbodriveindia.com is live
   var ALERTS='https://alerts.turbodriveindia.com/';
   if(!PUSH_ON||!/turbodriveindia\.com$/.test(location.hostname))return;
   function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
