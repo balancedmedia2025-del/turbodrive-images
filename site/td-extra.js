@@ -609,3 +609,12 @@
   var s=document.createElement('script');s.type='application/ld+json';s.id='td-brand-ld';s.textContent=JSON.stringify(ld);
   document.head.appendChild(s);
 }catch(e){}})();
+
+/* Light-coloured boxes inside stories (series box, notes) on the dark site: dark box, readable text */
+(function(){
+  if(document.getElementById('td-lightbox-fix'))return;
+  var c=document.createElement('style');c.id='td-lightbox-fix';
+  c.textContent='.post-body [style*="background:#f"],.post-body [style*="background: #f"],.post-body [style*="background-color:#f"],.post-body [style*="background:#e"],.post-body [style*="background:white"],.post-body [style*="background:#fff"]{background:rgba(255,255,255,.06)!important;color:inherit!important}'+
+    '.post-body [style*="background:#f"] b,.post-body [style*="background:#f"] strong{color:#fff}';
+  document.head.appendChild(c);
+})();
