@@ -115,7 +115,8 @@
     var DIST=['Thiruvananthapuram','Kollam','Pathanamthitta','Alappuzha','Kottayam','Idukki','Ernakulam','Thrissur','Palakkad','Malappuram','Kozhikode','Wayanad','Kannur','Kasaragod','Outside Kerala','Outside India'];
     var INTS=['Cars','Bikes','EV','Reviews','Launches','Motorsport','Road trips','Off-road'];
     var PT=['SUV','Hatchback','Sedan','MPV','EV','Bike','Scooter','None'],PW=['Within 3 months','3–6 months','6–12 months','Just looking'],PB=['Under ₹5L','₹5–10L','₹10–15L','₹15–25L','₹25L+'];
-    function store(v){try{if(v)localStorage.setItem('td-acct',JSON.stringify(v));else localStorage.removeItem('td-acct');}catch(e){}}
+    function store(v){try{if(v){localStorage.setItem('td-acct',JSON.stringify(v));if(v.s){localStorage.setItem('td-followed','1');var fb=document.getElementById('follow-bar');if(fb)fb.style.display='none';}}else localStorage.removeItem('td-acct');}catch(e){}}
+    try{var a0=JSON.parse(localStorage.getItem('td-acct')||'null');if(a0&&a0.s){localStorage.setItem('td-followed','1');var fb1=document.getElementById('follow-bar');if(fb1)fb1.style.display='none';}}catch(e){}
     function load(){try{return JSON.parse(localStorage.getItem('td-acct')||'null');}catch(e){return null;}}
     function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
     function api(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json();});}
