@@ -133,6 +133,7 @@
     '#td-acct .lb{font-weight:700;font-size:13px;color:#bbb;margin-top:16px}#td-acct .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#td-acct .ch button{min-height:38px;padding:0 14px;border-radius:20px;border:1px solid #333;background:none;color:#ddd;font-size:14px;cursor:pointer}#td-acct .ch button.on{background:rgba(200,16,46,.22);border-color:#c8102e;color:#fff}'+
     '#td-acct .me{display:flex;gap:12px;align-items:center;margin-bottom:6px}#td-acct .me img,#td-acct .me i{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#c8102e;display:grid;place-items:center;font:700 20px Arial;color:#fff;font-style:normal;flex:none}'+
     '#td-acct .lk{display:flex;justify-content:space-between;margin-top:16px;font-size:13px}#td-acct .lk button{background:none;border:0;color:#999;text-decoration:underline;cursor:pointer;padding:8px 0;font-size:13px}#td-acct .lk .dl{color:#ff6b7d}'+
+    '#td-acct .td-row{display:flex;gap:8px;align-items:stretch}#td-acct .td-row input{flex:1;min-width:0;margin:0!important}#td-acct .td-row .btn{width:auto!important;margin:0!important;padding:0 20px;flex:none}'+
     '#td-gbtn{display:flex;justify-content:center;min-height:44px;margin-top:6px}.td-join-link{display:block;text-align:center;margin-top:12px;color:#ff6b7d;font-weight:600;font-size:14px;cursor:pointer}'+
     '#td-gbtn iframe{color-scheme:normal!important}'+
     '#td-acct .cd-top{margin:-22px -22px 0;padding:22px 22px 18px;background:linear-gradient(135deg,#3a0711,#121212 70%);border-bottom:1px solid #2a2a2a;border-radius:16px 16px 0 0}#td-acct .cd-av{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#c8102e;display:grid;place-items:center;font:700 28px Arial;color:#fff;border:3px solid #c8102e;font-style:normal}'+
@@ -264,10 +265,10 @@
     }
     function showJoin(force){
       var L=lastAcct();if(L&&L.e&&!force){showWelcome(L);return;}
-      dlg.innerHTML='<div class="w"><button class="x" aria-label="Close">×</button><h3>'+T.jt+'</h3><p class="s">'+T.js+'</p><div class="pk"><b>📰</b>'+T.p1+'</div><div class="pk"><b>🎁</b>'+T.p2+'</div><div class="pk"><b>🏍️</b>'+T.p3+'</div>'+
+      dlg.innerHTML='<div class="w"><button class="x" aria-label="Close">×</button><h3>📬 Join TurboDrive free</h3><p class="s">Get the day\'s car &amp; bike news by email at 7 PM, plus member offers.</p>'+
         '<input type="checkbox" id="td-cons" checked hidden><div id="td-gbtn"></div><div class="or">'+T.or+'</div>'+
-        '<input type="email" id="td-em" placeholder="'+T.email+'" autocomplete="email"><input type="text" id="td-nm" placeholder="'+T.name+'" autocomplete="name"><input type="text" name="website" id="td-hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:1px;width:1px">'+
-        '<button class="btn" id="td-jb">'+T.jbtn+'</button><div class="msg" id="td-msg"></div><div class="nt">By continuing you agree to the TurboDrive <a href="/p/privacy-policy.html" target="_blank" style="color:#ff6b7d">Privacy Policy</a> and to get TurboDrive emails. Unsubscribe anytime.<br>'+T.note+'</div></div>';
+        '<div class="td-row"><input type="email" id="td-em" placeholder="'+T.email+'" autocomplete="email"><input type="hidden" id="td-nm" value=""><button class="btn" id="td-jb">Join</button></div><input type="text" name="website" id="td-hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:1px;width:1px">'+
+        '<div class="msg" id="td-msg"></div><div class="nt">By continuing you agree to the TurboDrive <a href="/p/privacy-policy.html" target="_blank" style="color:#ff6b7d">Privacy Policy</a> and to get TurboDrive emails. Unsubscribe anytime.<br>'+T.note+'</div></div>';
       dlg.querySelector('.x').onclick=function(){dlg.close();};
       var msg=dlg.querySelector('#td-msg'),cons=dlg.querySelector('#td-cons');
       gis(function(){try{google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,ux_mode:'popup',callback:function(res){
