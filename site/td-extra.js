@@ -440,8 +440,8 @@
     }catch(e){}})();
   }catch(e){}})();
 
-  /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 1 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */
-  var FW_START=Date.parse('2026-12-31T20:00:00+05:30'), FW_END=Date.parse('2027-01-01T23:59:59+05:30');
+  /* ===== New Year fireworks: 31 Dec 2026 8:00 PM IST -> 2 Jan 2027 11:59 PM IST (test: add #fw-test to URL) ===== */
+  var FW_START=Date.parse('2026-12-31T20:00:00+05:30'), FW_END=Date.parse('2027-01-02T23:59:59+05:30');
   var now=Date.now(), test=/fw-test/.test(location.hash);
   if(now>FW_END && !test){['td-xmas','td-snow'].forEach(function(i){var e=document.getElementById(i);if(e)e.style.display='none';});}
   if(!test && (now<FW_START||now>FW_END)) return;
