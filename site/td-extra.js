@@ -618,3 +618,11 @@
     '.post-body [style*="background:#f"] b,.post-body [style*="background:#f"] strong{color:#fff}';
   document.head.appendChild(c);
 })();
+
+/* From New Year's Day (1 Jan 2027 IST): no Santa, cap, tree or snow - only the New Year look */
+(function(){
+  if(Date.now() < Date.UTC(2026,11,31,18,30) && !/fw-test/.test(location.hash)) return;
+  var c=document.createElement('style');c.id='td-noxmas';
+  c.textContent='#td-hat,#td-tree,#td-sleigh,#td-snow{display:none!important}';
+  document.head.appendChild(c);
+})();
