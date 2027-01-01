@@ -148,6 +148,13 @@
     var btn=document.createElement('button');btn.type='button';btn.className='td-acct-btn';
     var fb=document.querySelector('.head-tools [data-follow], [data-follow]');
     if(fb&&fb.parentNode)fb.parentNode.insertBefore(btn,fb);
+    /* one button for Join + Follow: header Follow hidden, every Follow tap opens Join */
+    try{var hs=document.createElement('style');hs.textContent='.head-tools [data-follow]{display:none!important}';document.head.appendChild(hs);}catch(e){}
+    document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-follow],#follow-bar button,#follow-bar a');
+      if(!t||t.closest('.close,.x,[aria-label=Close],[aria-label=close],[data-close],.fb-close'))return;
+      e.preventDefault();e.stopImmediatePropagation();open();},true);
+    try{var fbs=document.querySelector('#follow-bar .msg small');if(fbs)fbs.textContent='Join free: the day\'s news by email + member offers';
+      [].forEach.call(document.querySelectorAll('#follow-bar button,#follow-bar a'),function(b){if(!b.closest('.close,.x,[aria-label=Close],[aria-label=close],[data-close]')&&/follow|ഫോളോ/i.test(b.textContent))b.textContent='Join free';});}catch(e){}
     function paintBtn(){var a=load();
       if(a&&a.p){var p=a.p;btn.innerHTML=(p.photo?'<img alt="" src="'+esc(p.photo)+'" referrerpolicy="no-referrer">':'<i>'+esc((p.name||p.email||'?').charAt(0).toUpperCase())+'</i>')+'<span>'+T.profile+'</span>'+(!p.district?'<b class="td-dot"></b>':'');}
       else btn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>'+T.join+'</span>';}
@@ -156,6 +163,13 @@
     document.addEventListener('focusin',function(e){if(e.target&&e.target.type==='email')warm();},true);
     document.addEventListener('pointerdown',function(e){var t=e.target&&e.target.closest&&e.target.closest('.td-acct-btn,#td-pop,#follow-bar,[data-dialog],.follow-btn');if(t)warm();},true);
     setTimeout(function(){if(!load())warm();},25000);
+    window.tdJoin={open:function(){open();},
+      email:function(em,cb){warm();api({action:'join',email:em,name:'',consent:true,lang:en?'en':'ml',website:''}).then(function(r){
+        if(r&&r.ok){store({s:r.session,p:r.profile});remember(load());paintBtn();try{if(window.gtag)gtag('event','sign_up',{method:'email',via:'story_end'});}catch(e){}cb('ok',r);}
+        else cb(r&&r.error==='exists'?'exists':'err',r);}).catch(function(){cb('err');});},
+      gbtn:function(el,cb){gis(function(){try{google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,ux_mode:'popup',callback:function(res){warm();
+          api({action:'google',credential:res.credential,consent:true,lang:en?'en':'ml'}).then(function(r){if(r&&r.ok){store({s:r.session,p:r.profile});remember(load());paintBtn();try{if(window.gtag)gtag('event','sign_up',{method:'google',via:'story_end'});}catch(e){}cb('ok',r);}else cb('err',r);}).catch(function(){cb('err');});}});
+        google.accounts.id.renderButton(el,{theme:'filled_black',size:'large',text:'continue_with',shape:'pill',width:Math.min(360,el.clientWidth||320)});}catch(e){}});}};
     function open(){warm();var a=load();if(a&&a.s)showHub(a);else showJoin();if(!dlg.open)dlg.showModal();}
     btn.addEventListener('click',open);window.tdOpenAccount=open;
     var fd=document.getElementById('follow-dlg');
@@ -197,14 +211,16 @@
         var d=document.createElement('div');d.id='td-pop';d.className='notranslate';d.setAttribute('role','dialog');d.setAttribute('aria-label','Join TurboDrive');
         d.innerHTML='<button class="px" aria-label="Close">×</button><div class="pt"><h4>Join the TurboDrive Community 🚗</h4><p>Free · Kerala\'s car & bike family</p></div>'+
           '<ul><li>🎁 Member offers on the car or bike you plan to buy</li><li>🗳️ Weekly polls & 🎤 Ask TurboDrive your questions</li><li>🏍️ Road trips, off-road sessions & test drives</li></ul>'+
-          '<div class="pb"><button class="b1">Join free with Google or email</button><div class="pf"><input type="email" placeholder="Or just follow: your email" autocomplete="email"><button>Follow</button></div><div class="pm"></div><button class="pl">Maybe later</button></div>';
+          '<div class="pb"><button class="b1">Join free with Google or email</button><div class="pf"><input type="email" placeholder="Or join with your email" autocomplete="email"><button>Join</button></div><div class="pm"></div><button class="pl">Maybe later</button></div>';
         document.body.appendChild(d);requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.add('on');});});
         function close(){d.classList.remove('on');setTimeout(function(){d.remove();},400);}
         d.querySelector('.px').onclick=close;d.querySelector('.pl').onclick=close;
         d.querySelector('.b1').onclick=function(){close();open();try{if(window.gtag)gtag('event','popup_join_click');}catch(e){}};
         d.querySelector('.pf button').onclick=function(){var inp=d.querySelector('.pf input'),m=d.querySelector('.pm');if(!inp.value||!inp.checkValidity()){inp.focus();return;}
-          this.disabled=true;var bd=new URLSearchParams({email:inp.value.trim(),lang:en?'en':'ml',page:location.pathname+'#popup',website:''}),ok=false;try{ok=navigator.sendBeacon&&navigator.sendBeacon(API,bd);}catch(e){}if(!ok)fetch(API,{method:'POST',mode:'no-cors',keepalive:true,body:bd}).catch(function(){});Promise.resolve().then(function(){
-            m.textContent='✅ Done! New stories will reach your inbox every evening.';try{localStorage.setItem('td-followed','1');if(window.gtag)gtag('event','follow_email',{via:'popup'});}catch(e){}setTimeout(close,2500);}).catch(function(){m.style.color='#ff8a98';m.textContent='Please try again.';});};
+          this.disabled=true;var em=inp.value.trim();m.textContent='🎉 You\'re in! The day\'s news will reach your inbox every evening at 7 PM.';
+          window.tdJoin.email(em,function(st){if(st==='exists'){m.textContent='✅ You\'re already a member. Opening sign-in…';setTimeout(function(){close();showJoin();},1200);return;}
+            if(st==='err'){var bd=new URLSearchParams({email:em,lang:en?'en':'ml',page:location.pathname+'#popup',website:''});try{navigator.sendBeacon(API,bd);}catch(e){}}
+            try{localStorage.setItem('td-followed','1');}catch(e){}setTimeout(function(){close();if(st==='ok')showNew(load());},1500);});};
         try{if(window.gtag)gtag('event','popup_shown');}catch(e){}
       },20000);
     }catch(e){}})();
@@ -686,22 +702,32 @@
   document.head.appendChild(c);
 })();
 
-/* ===== Follow box at the end of every story (not for members or followers) ===== */
+/* ===== Join box at the end of every story (join = follow; not for members or followers) ===== */
 (function(){try{
   if(!/turbodriveindia\.com$/.test(location.hostname)||!/\/\d{4}\/\d{2}\//.test(location.pathname))return;
   var body=document.querySelector('.post-body');if(!body||document.getElementById('td-endf'))return;
   try{var ac=JSON.parse(localStorage.getItem('td-acct')||'null');if((ac&&ac.s)||localStorage.getItem('td-followed'))return;}catch(e){}
   var URL='https://script.google.com/macros/s/AKfycbwLJhEgOSijeiJdlxhyNe6iPyR_vuT7Ep9vyqfhlcK27bgUepk4IlxQ3y3y1VWrrJnu5A/exec',en=/^en\./.test(location.hostname);
-  var st=document.createElement('style');st.textContent='#td-endf{margin:24px 0;padding:16px;border-radius:14px;background:#151515;border:1px solid #2d2d2d;font-family:Poppins,Arial,sans-serif;color:#eee}#td-endf b{display:block;color:#fff;font-size:17px}#td-endf small{display:block;color:#a8a8a8;font-size:13px;margin:4px 0 12px}#td-endf form{display:flex;gap:8px;margin:0}#td-endf input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid #3a3a3a;background:#0d0d0d;color:#fff;padding:0 12px;font-size:15px}#td-endf button{height:44px;border:0;border-radius:10px;background:#e0283f;color:#fff;font-weight:700;font-size:15px;padding:0 18px;cursor:pointer}#td-endf .n{font-size:11px;color:#888;margin-top:8px}#td-endf .n a{color:#ff6b7d}';
+  var st=document.createElement('style');st.textContent='#td-endf{margin:24px 0;padding:16px;border-radius:14px;background:#151515;border:1px solid #2d2d2d;font-family:Poppins,Arial,sans-serif;color:#eee}#td-endf b{display:block;color:#fff;font-size:17px}#td-endf small{display:block;color:#a8a8a8;font-size:13px;margin:4px 0 12px}#td-endf .g{display:flex;justify-content:center;min-height:44px;margin-bottom:10px}#td-endf .or{text-align:center;color:#777;font-size:12px;margin:0 0 10px}#td-endf form{display:flex;gap:8px;margin:0}#td-endf input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid #3a3a3a;background:#0d0d0d;color:#fff;padding:0 12px;font-size:15px}#td-endf button{height:44px;border:0;border-radius:10px;background:#e0283f;color:#fff;font-weight:700;font-size:15px;padding:0 18px;cursor:pointer}#td-endf .n{font-size:11px;color:#888;margin-top:8px}#td-endf .n a,#td-endf .lk{color:#ff6b7d;cursor:pointer}';
   document.head.appendChild(st);
   var d=document.createElement('div');d.id='td-endf';d.className='notranslate';
-  d.innerHTML='<b>📬 Liked this story?</b><small>Get the day\'s car &amp; bike news by email every evening at 7 PM. Free.</small><form><input type="email" required placeholder="Your email" autocomplete="email" aria-label="Your email"><input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;flex:none"><button>Follow</button></form><div class="n">No spam · Unsubscribe anytime · <a href="/p/privacy-policy.html">Privacy</a></div>';
+  d.innerHTML='<b>📬 Join TurboDrive free</b><small>Get the day\'s car &amp; bike news by email at 7 PM, plus member offers.</small><div class="g"></div><div class="or">or</div><form><input type="email" required placeholder="Your email" autocomplete="email" aria-label="Your email"><input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;flex:none"><button>Join</button></form><div class="n">By continuing you agree to the TurboDrive <a href="/p/privacy-policy.html">Privacy Policy</a> and to get TurboDrive emails · Unsubscribe anytime</div>';
   body.parentNode.insertBefore(d,body.nextSibling);
+  function welcome(r){var p=(r&&r.profile)||{},f=(p.name||'').split(' ')[0];
+    d.innerHTML='<b style="color:#8ff0a8">🎉 You\'re in'+(f?', '+f.replace(/[<>&"]/g,''):'')+'!</b><small style="margin:6px 0 8px">You\'re a TurboDrive member. The day\'s news will reach your inbox every evening at 7 PM.</small>'+(window.tdJoin?'<span class="lk" id="td-endf-p">Personalise my news (1 min) →</span>':'');
+    var pl=document.getElementById('td-endf-p');if(pl)pl.onclick=function(){window.tdJoin.open();};
+    try{localStorage.setItem('td-followed','1');var fb=document.getElementById('follow-bar');if(fb)fb.style.display='none';}catch(e){}}
+  var g=d.querySelector('.g');if(window.tdJoin)window.tdJoin.gbtn(g,function(stt,r){if(stt==='ok')welcome(r);});else{g.style.display='none';d.querySelector('.or').style.display='none';}
+  setTimeout(function(){if(g.isConnected&&!g.children.length){g.style.display='none';var o=d.querySelector('.or');if(o)o.style.display='none';}},5000);
   var f=d.querySelector('form'),inp=f.querySelector('input[type=email]'),hp=f.querySelector('input[name=website]');
   inp.addEventListener('focus',function(){try{fetch(URL,{method:'POST',body:JSON.stringify({action:'ping',website:'warm'})}).catch(function(){});}catch(e){}},{once:true});
-  f.addEventListener('submit',function(ev){ev.preventDefault();var em=inp.value.trim();if(!em||!inp.checkValidity())return;
-    var bd=new URLSearchParams({email:em,lang:en?'en':'ml',page:location.pathname+'#end',website:hp.value}),ok=false;
-    try{ok=navigator.sendBeacon&&navigator.sendBeacon(URL,bd);}catch(e){}if(!ok)fetch(URL,{method:'POST',mode:'no-cors',keepalive:true,body:bd}).catch(function(){});
-    try{localStorage.setItem('td-followed','1');var fb=document.getElementById('follow-bar');if(fb)fb.style.display='none';if(window.gtag)gtag('event','follow_email',{via:'story_end'});}catch(e){}
-    d.innerHTML='<b style="color:#8ff0a8">✅ You\'re following TurboDrive!</b><small style="margin:6px 0 0">New stories will reach your inbox every evening at 7 PM.</small>';});
+  f.addEventListener('submit',function(ev){ev.preventDefault();var em=inp.value.trim();if(!em||!inp.checkValidity()||hp.value)return;
+    welcome(null);   // instant thank-you; the account is made in the background
+    function beacon(){var bd=new URLSearchParams({email:em,lang:en?'en':'ml',page:location.pathname+'#end',website:''});try{if(!navigator.sendBeacon(URL,bd))throw 0;}catch(e){fetch(URL,{method:'POST',mode:'no-cors',keepalive:true,body:bd}).catch(function(){});}}
+    if(!window.tdJoin){beacon();return;}
+    window.tdJoin.email(em,function(stt,r){
+      if(stt==='ok')welcome(r);
+      else if(stt==='exists'){d.innerHTML='<b style="color:#8ff0a8">✅ You\'re already a TurboDrive member</b><small style="margin:6px 0 8px">Your daily email is on.</small><span class="lk" id="td-endf-s">Sign in to see your profile →</span>';document.getElementById('td-endf-s').onclick=function(){window.tdJoin.open();};beacon();}
+      else beacon();});
+  });
 }catch(e){}})();
