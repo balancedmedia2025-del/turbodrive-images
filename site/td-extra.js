@@ -53,6 +53,14 @@
     var FOLLOW_URL='https://script.google.com/macros/s/AKfycbwLJhEgOSijeiJdlxhyNe6iPyR_vuT7Ep9vyqfhlcK27bgUepk4IlxQ3y3y1VWrrJnu5A/exec';   // the TurboDrive follow program's web-app link (.../exec) goes here
     var d=document.getElementById('follow-dlg');if(!d)return;
     var en=/^en\./.test(location.hostname);
+    function tdCloseFollow(){try{
+      var x=d.querySelector('.dlg-close,[data-close],[aria-label=Close],[aria-label=close],.close,button[title=Close]');
+      if(x){x.click();}
+      if(d.close){try{d.close();}catch(e){}}
+      d.classList.remove('open','show','active');d.removeAttribute('open');
+      var fb=document.getElementById('follow-bar');if(fb)fb.style.display='none';
+    }catch(e){}}
+    try{if(localStorage.getItem('td-followed')){var fb0=document.getElementById('follow-bar');if(fb0)fb0.style.display='none';}}catch(e){}
     var f=d.querySelector('#follow-form'),sub=d.querySelector('.dlg-head p');
     [].forEach.call(d.querySelectorAll('.follow-opt[data-link=push]'),function(e){e.style.display='none';});
     if(!FOLLOW_URL){
@@ -78,6 +86,7 @@
           if(done){done.hidden=false;done.style.display='';done.textContent='✅ Thank you! You are now following TurboDrive. New stories will reach your inbox every evening.';}
           try{localStorage.setItem('td-followed','1');}catch(e){}
           try{if(window.gtag)gtag('event','follow_email',{lang:en?'en':'ml'});}catch(e){}
+          setTimeout(tdCloseFollow,3000);   // close the pop-up by itself after the thank-you
         }).catch(function(){if(btn){btn.disabled=false;btn.textContent='Try again';}});
       },true);
     }
