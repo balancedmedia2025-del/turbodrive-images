@@ -15,7 +15,7 @@ var SITE = {
 var SENDER_NAME = 'TurboDrive India';
 // Later, for news@turbodriveindia.com: add it in Gmail > Settings > Accounts > Send mail as, then switch MailApp.sendEmail to
 // the Gmail service send call with the option from: 'news@turbodriveindia.com'.
-var LOGO_SRC = 'https://cdn.jsdelivr.net/gh/balancedmedia2025-del/turbodrive-images@main/site/follow/email-logo.png';  // embedded in each email, not linked
+var LOGO_SRC = 'https://alerts.turbodriveindia.com/site/follow/email-logo.png';  // embedded in each email, not linked
 var LOGO_ = null;
 function logo_() { if (!LOGO_) { try { LOGO_ = UrlFetchApp.fetch(LOGO_SRC).getBlob().setName('turbodrive.png'); } catch (e) { LOGO_ = null; } } return LOGO_; }
 
