@@ -172,6 +172,8 @@ function signInGoogle_(q) {
   if (t.aud !== GOOGLE_CLIENT_ID || !issOk || String(t.email_verified) !== 'true' || Number(t.exp) * 1000 < Date.now()) return {ok: false, error: 'token'};
   if (q.consent !== true && q.consent !== 'true' && find_(readers_(), C['Email'], String(t.email).toLowerCase()) < 0) return {ok: false, error: 'consent'};
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  var isNew = find_(readers_(), C['Email'], String(t.email).toLowerCase()) < 0;
+  signLog_(t.email, isNew ? 'Joined' : 'Signed in', 'google', q.lang);
   try { return upsert_(String(t.email).toLowerCase(), clean_(t.name, 60), clean_(t.picture, 300), 'google', q.lang === 'en' ? 'en' : 'ml'); }
   finally { lock.releaseLock(); }
 }
@@ -183,6 +185,7 @@ function joinEmail_(q) {
   try {
     var sh = readers_(), row = find_(sh, C['Email'], email);
     if (row > 0) return {ok: false, error: 'exists'};           // already a member: must sign in with Google on a new device
+    signLog_(email, 'Joined', 'email', q.lang);
     return upsert_(email, clean_(q.name, 60), '', 'email', q.lang === 'en' ? 'en' : 'ml');
   } finally { lock.releaseLock(); }
 }
@@ -204,16 +207,29 @@ function sendCode_(q) {
     '<div style="background:#111;color:#999;font-size:12px;text-align:center;padding:14px;border-radius:0 0 10px 10px">TurboDrive India</div></div></div>';
   MailApp.sendEmail({to: email, subject: 'Your TurboDrive sign-in code: ' + code, name: SENDER_NAME,
     body: 'Your TurboDrive sign-in code is ' + code + '. It works for 10 minutes.', htmlBody: html, inlineImages: logo_() ? {tdlogo: logo_()} : {}});
+  signLog_(email, 'Code sent', 'email code', q.lang);
   return {ok: true};
 }
 function verifyCode_(q) {
   var email = String(q.email || '').trim().toLowerCase(), code = String(q.code || '').replace(/\D/g, '');
   var cache = CacheService.getScriptCache(), saved = cache.get('otp:' + email), tries = Number(cache.get('otpt:' + email) || 0);
-  if (!saved || tries >= 5) { cache.remove('otp:' + email); return {ok: false, error: 'expired'}; }
-  if (code !== saved) { cache.put('otpt:' + email, String(tries + 1), 600); return {ok: false, error: 'code'}; }
+  if (!saved || tries >= 5) { cache.remove('otp:' + email); signLog_(email, 'Code expired / too many tries', 'email code', q.lang); return {ok: false, error: 'expired'}; }
+  if (code !== saved) { cache.put('otpt:' + email, String(tries + 1), 600); signLog_(email, 'Wrong code', 'email code', q.lang); return {ok: false, error: 'code'}; }
   cache.remove('otp:' + email);
+  signLog_(email, 'Signed in', 'email code', q.lang);
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try { return upsert_(email, '', '', 'email', q.lang === 'en' ? 'en' : 'ml'); } finally { lock.releaseLock(); }
+}
+
+/* ---------- Sign-in log (reference only; the code itself is never stored) ---------- */
+var LOG_HEAD = ['Time', 'Email', 'Event', 'Method', 'Language'];
+function signLog_(email, event, method, lang) {
+  try {
+    var ss = sheet_().getParent(), sh = ss.getSheetByName('Sign-in log');
+    if (!sh) { sh = ss.insertSheet('Sign-in log'); sh.appendRow(LOG_HEAD); sh.setFrozenRows(1); sh.getRange(1, 1, 1, LOG_HEAD.length).setFontWeight('bold'); }
+    sh.appendRow([new Date(), String(email || '').toLowerCase(), event, method || '', lang === 'en' ? 'en' : 'ml']);
+    if (sh.getLastRow() > 5001) sh.deleteRows(2, sh.getLastRow() - 5001);   // keep the latest 5,000 rows
+  } catch (err) { Logger.log(err); }
 }
 
 /* ---------- Push notifications (alerts.turbodriveindia.com) ---------- */
